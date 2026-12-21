@@ -1,0 +1,317 @@
+
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+  Search,
+  Droplets,
+} from "lucide-react";
+
+type User = {
+  name: string;
+  email: string;
+  avatar?: string;
+};
+
+type NavbarProps = {
+  user?: User | null;
+  onLogout?: () => void;
+};
+
+const navLinkClass =
+  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-300 hover:bg-red-50 hover:text-red-600";
+
+// Avatar Component - Defined Outside Navbar
+function UserAvatar({
+  user,
+  size = 40,
+}: {
+  user: User;
+  size?: number;
+}) {
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-red-100 font-bold text-red-600 shadow-sm"
+      style={{ width: size, height: size }}
+    >
+      {user.avatar ? (
+        <Image
+          src={user.avatar}
+          alt={user.name}
+          width={size}
+          height={size}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        user.name.charAt(0).toUpperCase()
+      )}
+    </div>
+  );
+}
+
+export default function Navbar({
+  user = null,
+  onLogout,
+}: NavbarProps) {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDropdownOpen(false);
+        setMobileOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const closeMenus = () => {
+    setMobileOpen(false);
+    setDropdownOpen(false);
+  };
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/60 bg-white/65 px-4 py-3 shadow-[0_8px_32px_rgba(15,23,42,0.08)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
+
+        {/* Logo */}
+        <Link
+          href="/"
+          onClick={closeMenus}
+          className="group flex shrink-0 items-center gap-2.5"
+        >
+          <Image
+            src="/bloodlink-logo.png"
+            alt="BloodLink"
+            width={42}
+            height={42}
+            priority
+            className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110"
+          />
+
+          <span className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            Blood<span className="text-red-600">Link</span>
+            <span className="ml-1 text-red-500">.</span>
+          </span>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <div className="hidden items-center gap-1 lg:flex">
+          <Link href="/search-donors" className={navLinkClass}>
+            <Search size={16} />
+            Find a Donor
+          </Link>
+
+          <Link href="/donation-requests" className={navLinkClass}>
+            <Droplets size={17} />
+            Donation Requests
+          </Link>
+
+          {user && (
+            <Link href="/funding" className={navLinkClass}>
+              Funding
+            </Link>
+          )}
+        </div>
+
+        {/* Desktop Authentication */}
+        <div className="hidden items-center lg:flex">
+          {!user ? (
+            <Link
+              href="/login"
+              className="group flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-red-700 hover:to-rose-700 hover:shadow-red-600/30"
+            >
+              Login
+              <span className="transition-transform duration-300 group-hover:translate-x-1">
+                →
+              </span>
+            </Link>
+          ) : (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                aria-expanded={dropdownOpen}
+                className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/60 p-1.5 pr-3 shadow-sm transition-all duration-300 hover:border-red-200 hover:bg-white/90 hover:shadow-md"
+              >
+                <UserAvatar user={user} size={36} />
+
+                <span className="max-w-28 truncate text-sm font-bold text-slate-700">
+                  {user.name}
+                </span>
+
+                <ChevronDown
+                  size={16}
+                  className={`text-slate-500 transition-transform duration-300 ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* User Dropdown */}
+              {dropdownOpen && (
+                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/70 bg-white/90 p-2 shadow-[0_15px_50px_rgba(15,23,42,0.15)] backdrop-blur-2xl">
+                  <div className="flex items-center gap-3 rounded-xl bg-red-50/70 px-3 py-3">
+                    <UserAvatar user={user} size={42} />
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-800">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="my-2 h-px bg-slate-100" />
+
+                  <Link
+                    href="/dashboard"
+                    onClick={closeMenus}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    <LayoutDashboard size={18} />
+                    Dashboard
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenus();
+                      onLogout?.();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogOut size={18} />
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileOpen}
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-white/60 text-slate-700 shadow-sm transition hover:bg-red-50 hover:text-red-600 lg:hidden"
+        >
+          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </nav>
+
+      {/* Mobile Navigation */}
+      {mobileOpen && (
+        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/70 bg-white/85 p-3 shadow-[0_15px_50px_rgba(15,23,42,0.12)] backdrop-blur-2xl lg:hidden">
+          <div className="flex flex-col gap-1">
+
+            <Link
+              href="/search-donors"
+              onClick={closeMenus}
+              className={navLinkClass}
+            >
+              <Search size={17} />
+              Find a Donor
+            </Link>
+
+            <Link
+              href="/donation-requests"
+              onClick={closeMenus}
+              className={navLinkClass}
+            >
+              <Droplets size={17} />
+              Donation Requests
+            </Link>
+
+            {user ? (
+              <>
+                <Link
+                  href="/funding"
+                  onClick={closeMenus}
+                  className={navLinkClass}
+                >
+                  Funding
+                </Link>
+
+                <div className="my-2 h-px bg-slate-200/70" />
+
+                <div className="flex items-center gap-3 rounded-xl bg-red-50/70 p-3">
+                  <UserAvatar user={user} size={42} />
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-800">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/dashboard"
+                  onClick={closeMenus}
+                  className={navLinkClass}
+                >
+                  <LayoutDashboard size={18} />
+                  Dashboard
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
+                    onLogout?.();
+                  }}
+                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={closeMenus}
+                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition hover:from-red-700 hover:to-rose-700"
+              >
+                Login
+                <span>→</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
