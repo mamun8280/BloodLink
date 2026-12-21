@@ -26,9 +26,8 @@ type NavbarProps = {
 };
 
 const navLinkClass =
-  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-300 hover:bg-red-50 hover:text-red-600";
+  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white/90 transition-all duration-300 hover:bg-white/10 hover:text-white";
 
-// Avatar Component - Defined Outside Navbar
 function UserAvatar({
   user,
   size = 40,
@@ -38,7 +37,7 @@ function UserAvatar({
 }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-red-100 font-bold text-red-600 shadow-sm"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-red-500/20 font-bold text-white shadow-sm"
       style={{ width: size, height: size }}
     >
       {user.avatar ? (
@@ -97,8 +96,8 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/60 bg-white/65 px-4 py-3 shadow-[0_8px_32px_rgba(15,23,42,0.08)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
+    <header className="fixed  inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
 
         {/* Logo */}
         <Link
@@ -115,9 +114,9 @@ export default function Navbar({
             className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110"
           />
 
-          <span className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-            Blood<span className="text-red-600">Link</span>
-            <span className="ml-1 text-red-500">.</span>
+          <span className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+            Blood<span className="text-red-400">Link</span>
+            <span className="ml-1 text-red-400">.</span>
           </span>
         </Link>
 
@@ -145,7 +144,7 @@ export default function Navbar({
           {!user ? (
             <Link
               href="/login"
-              className="group flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-red-700 hover:to-rose-700 hover:shadow-red-600/30"
+            className="group flex items-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-red-700 hover:to-rose-700"
             >
               Login
               <span className="transition-transform duration-300 group-hover:translate-x-1">
@@ -158,17 +157,17 @@ export default function Navbar({
                 type="button"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 aria-expanded={dropdownOpen}
-                className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/60 p-1.5 pr-3 shadow-sm transition-all duration-300 hover:border-red-200 hover:bg-white/90 hover:shadow-md"
+                className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 p-1.5 pr-3 text-white shadow-sm backdrop-blur-xl transition-all duration-300 hover:border-white/40 hover:bg-white/20"
               >
                 <UserAvatar user={user} size={36} />
 
-                <span className="max-w-28 truncate text-sm font-bold text-slate-700">
+                <span className="max-w-28 truncate text-sm font-bold text-white">
                   {user.name}
                 </span>
 
                 <ChevronDown
                   size={16}
-                  className={`text-slate-500 transition-transform duration-300 ${
+                  className={`text-white/70 transition-transform duration-300 ${
                     dropdownOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -176,26 +175,26 @@ export default function Navbar({
 
               {/* User Dropdown */}
               {dropdownOpen && (
-                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/70 bg-white/90 p-2 shadow-[0_15px_50px_rgba(15,23,42,0.15)] backdrop-blur-2xl">
-                  <div className="flex items-center gap-3 rounded-xl bg-red-50/70 px-3 py-3">
+                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/80 p-2 shadow-xl backdrop-blur-2xl">
+                  <div className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-3">
                     <UserAvatar user={user} size={42} />
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-800">
+                      <p className="truncate text-sm font-bold text-white">
                         {user.name}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-white/60">
                         {user.email}
                       </p>
                     </div>
                   </div>
 
-                  <div className="my-2 h-px bg-slate-100" />
+                  <div className="my-2 h-px bg-white/10" />
 
                   <Link
                     href="/dashboard"
                     onClick={closeMenus}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10 hover:text-white"
                   >
                     <LayoutDashboard size={18} />
                     Dashboard
@@ -207,7 +206,7 @@ export default function Navbar({
                       closeMenus();
                       onLogout?.();
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
                   >
                     <LogOut size={18} />
                     Logout
@@ -224,7 +223,7 @@ export default function Navbar({
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle navigation menu"
           aria-expanded={mobileOpen}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-white/60 text-slate-700 shadow-sm transition hover:bg-red-50 hover:text-red-600 lg:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-sm backdrop-blur-xl transition hover:bg-white/20 lg:hidden"
         >
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -232,9 +231,8 @@ export default function Navbar({
 
       {/* Mobile Navigation */}
       {mobileOpen && (
-        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/70 bg-white/85 p-3 shadow-[0_15px_50px_rgba(15,23,42,0.12)] backdrop-blur-2xl lg:hidden">
+        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/20 bg-slate-950/80 p-3 shadow-xl backdrop-blur-2xl lg:hidden">
           <div className="flex flex-col gap-1">
-
             <Link
               href="/search-donors"
               onClick={closeMenus}
@@ -263,16 +261,16 @@ export default function Navbar({
                   Funding
                 </Link>
 
-                <div className="my-2 h-px bg-slate-200/70" />
+                <div className="my-2 h-px bg-white/15" />
 
-                <div className="flex items-center gap-3 rounded-xl bg-red-50/70 p-3">
+                <div className="flex items-center gap-3 rounded-xl bg-white/10 p-3">
                   <UserAvatar user={user} size={42} />
 
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-800">
+                    <p className="truncate text-sm font-bold text-white">
                       {user.name}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-white/60">
                       {user.email}
                     </p>
                   </div>
@@ -293,7 +291,7 @@ export default function Navbar({
                     closeMenus();
                     onLogout?.();
                   }}
-                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
                 >
                   <LogOut size={18} />
                   Logout
@@ -303,10 +301,9 @@ export default function Navbar({
               <Link
                 href="/login"
                 onClick={closeMenus}
-                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition hover:from-red-700 hover:to-rose-700"
+                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:from-red-700 hover:to-rose-700"
               >
-                Login
-                <span>→</span>
+                Login →
               </Link>
             )}
           </div>
