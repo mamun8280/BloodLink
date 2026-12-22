@@ -96,7 +96,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed  inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
       <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
 
         {/* Logo */}
@@ -122,18 +122,30 @@ export default function Navbar({
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-1 lg:flex">
-          <Link href="/search-donors" className={navLinkClass}>
+          <Link
+            href="/search-donors"
+            onClick={closeMenus}
+            className={navLinkClass}
+          >
             <Search size={16} />
             Find a Donor
           </Link>
 
-          <Link href="/donation-requests" className={navLinkClass}>
+          <Link
+            href="/donation-requests"
+            onClick={closeMenus}
+            className={navLinkClass}
+          >
             <Droplets size={17} />
             Donation Requests
           </Link>
 
           {user && (
-            <Link href="/funding" className={navLinkClass}>
+            <Link
+              href="/funding"
+              onClick={closeMenus}
+              className={navLinkClass}
+            >
               Funding
             </Link>
           )}
@@ -144,7 +156,8 @@ export default function Navbar({
           {!user ? (
             <Link
               href="/login"
-            className="group flex items-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-red-700 hover:to-rose-700"
+              onClick={closeMenus}
+              className="group flex items-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-red-700 hover:to-rose-700"
             >
               Login
               <span className="transition-transform duration-300 group-hover:translate-x-1">
@@ -173,7 +186,6 @@ export default function Navbar({
                 />
               </button>
 
-              {/* User Dropdown */}
               {dropdownOpen && (
                 <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/80 p-2 shadow-xl backdrop-blur-2xl">
                   <div className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-3">

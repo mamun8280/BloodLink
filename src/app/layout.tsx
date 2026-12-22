@@ -25,22 +25,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: LayoutProps<"/">) {
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <Navbar />
 
-        <HeroBanner />
+        {/* Hero Banner - Only Home Page */}
+        {/*
+          Home page-এর HeroBanner এখন page-level এ render হবে।
+        */}
 
         <main className="pt-24">{children}</main>
 
-        {/* AI Blood Donation Chatbot */}
         <Chatbot />
       </body>
     </html>
