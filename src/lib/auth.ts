@@ -1,5 +1,6 @@
 
 import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
@@ -36,8 +37,17 @@ export const auth = betterAuth({
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   ],
 
+  plugins: [
+    jwt(),
+  ],
+
   user: {
     additionalFields: {
+      phone: {
+        type: "string",
+        required: false,
+        input: true,
+      },
       bloodGroup: {
         type: "string",
         required: true,

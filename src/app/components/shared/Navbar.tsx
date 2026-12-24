@@ -4,6 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   LayoutDashboard,
@@ -13,20 +14,17 @@ import {
   Search,
   Droplets,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
+
+const navLinkClass =
+  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white/90 transition-all duration-300 hover:bg-white/10 hover:text-white";
 
 type User = {
   name: string;
   email: string;
-  avatar?: string;
+  image?: string | null;
 };
-
-type NavbarProps = {
-  user?: User | null;
-  onLogout?: () => void;
-};
-
-const navLinkClass =
-  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white/90 transition-all duration-300 hover:bg-white/10 hover:text-white";
 
 function UserAvatar({
   user,
@@ -40,29 +38,37 @@ function UserAvatar({
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-red-500/20 font-bold text-white shadow-sm"
       style={{ width: size, height: size }}
     >
-      {user.avatar ? (
+      {user.image ? (
         <Image
-          src={user.avatar}
-          alt={user.name}
+          src={user.image}
+          alt={user.name || "User"}
           width={size}
           height={size}
+          unoptimized
           className="h-full w-full object-cover"
         />
       ) : (
-        user.name.charAt(0).toUpperCase()
+        (user.name || "U").charAt(0).toUpperCase()
       )}
     </div>
   );
 }
 
-export default function Navbar({
-  user = null,
-  onLogout,
-}: NavbarProps) {
+export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const { data: session, isPending } = authClient.useSession();
+
+  const user = session?.user as User | undefined;
+
+  // Dashboard pages will not show public Navbar.
+  const isDashboard = pathname.startsWith("/dashboard");
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -95,9 +101,30 @@ export default function Navbar({
     setDropdownOpen(false);
   };
 
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
+    try {
+      await authClient.signOut();
+
+      closeMenus();
+      toast.success("Logged out successfully!");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Logout failed. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  if (isDashboard) return null;
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
+    <header className="fixed inset-x-0 top-0 z-50 w-full border-b border-white/10 bg-[#160910]/35 px-3 pb-3 pt-3 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:px-5 lg:px-8">
+      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-1 sm:px-2">
         {/* Logo */}
         <Link
           href="/"
@@ -152,7 +179,9 @@ export default function Navbar({
 
         {/* Desktop Authentication */}
         <div className="hidden items-center lg:flex">
-          {!user ? (
+          {isPending ? (
+            <div className="h-10 w-24 animate-pulse rounded-xl bg-white/10" />
+          ) : !user ? (
             <Link
               href="/login"
               onClick={closeMenus}
@@ -186,7 +215,7 @@ export default function Navbar({
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/80 p-2 shadow-xl backdrop-blur-2xl">
+                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/90 p-2 shadow-xl backdrop-blur-2xl">
                   <div className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-3">
                     <UserAvatar user={user} size={42} />
 
@@ -213,14 +242,12 @@ export default function Navbar({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      closeMenus();
-                      onLogout?.();
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+                    disabled={loggingOut}
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
                   >
                     <LogOut size={18} />
-                    Logout
+                    {loggingOut ? "Logging out..." : "Logout"}
                   </button>
                 </div>
               )}
@@ -262,7 +289,9 @@ export default function Navbar({
               Donation Requests
             </Link>
 
-            {user ? (
+            {isPending ? (
+              <div className="my-2 h-10 animate-pulse rounded-xl bg-white/10" />
+            ) : user ? (
               <>
                 <Link
                   href="/funding"
@@ -298,14 +327,12 @@ export default function Navbar({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    closeMenus();
-                    onLogout?.();
-                  }}
-                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+                  disabled={loggingOut}
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
                 >
                   <LogOut size={18} />
-                  Logout
+                  {loggingOut ? "Logging out..." : "Logout"}
                 </button>
               </>
             ) : (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -16,6 +15,7 @@ import {
   Users,
   HeartHandshake,
 } from "lucide-react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
@@ -25,29 +25,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
+
+    if (!email.trim() || !password) {
+      toast.error("Please enter your email and password.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const { error: loginError } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
         callbackURL: "/dashboard",
       });
 
       if (loginError) {
-        setError(loginError.message || "Invalid email or password.");
+        toast.error(loginError.message || "Invalid email or password.");
         return;
       }
 
+      toast.success("Login successful! Welcome to BloodLink.");
+
       router.push("/dashboard");
       router.refresh();
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -55,7 +65,7 @@ export default function LoginPage() {
 
   return (
     <main className="relative isolate flex min-h-[calc(100svh-76px)] items-center justify-center overflow-hidden bg-[#160910] px-4 py-12 sm:px-6 lg:px-8">
-      {/* Premium Background */}
+      {/* Background */}
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_15%_20%,rgba(225,29,72,0.35),transparent_40%),radial-gradient(ellipse_at_85%_75%,rgba(190,18,60,0.3),transparent_40%),linear-gradient(135deg,#160910,#3b1020_50%,#190b13)]" />
 
       <div className="absolute -left-32 top-10 -z-10 h-96 w-96 rounded-full bg-rose-600/20 blur-[120px]" />
@@ -141,7 +151,6 @@ export default function LoginPage() {
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-white/80 to-transparent" />
             <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-red-500/15 blur-3xl" />
 
-            {/* Logo */}
             <Link
               href="/"
               className="relative mb-9 flex items-center justify-center gap-3"
@@ -155,7 +164,6 @@ export default function LoginPage() {
               </span>
             </Link>
 
-            {/* Heading */}
             <div className="relative mb-8 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/15 text-red-300">
                 <Droplets size={27} />
@@ -170,19 +178,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Error */}
-            {error && (
-              <div
-                role="alert"
-                className="relative mb-5 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 backdrop-blur-xl"
-              >
-                {error}
-              </div>
-            )}
-
-            {/* Login Form */}
             <form onSubmit={handleLogin} className="relative space-y-5">
-              {/* Email */}
               <div>
                 <label
                   htmlFor="email"
@@ -210,7 +206,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Password */}
               <div>
                 <label
                   htmlFor="password"
@@ -247,7 +242,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoading}
@@ -270,7 +264,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Register */}
             <div className="relative mt-7 text-center">
               <p className="text-sm text-white/50">
                 Don&apos;t have an account?{" "}
@@ -283,7 +276,6 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Security */}
             <div className="relative mt-8 flex items-center justify-center gap-2 border-t border-white/10 pt-6 text-xs text-white/40">
               <ShieldCheck size={17} className="text-emerald-400" />
               Secure authentication powered by BloodLink

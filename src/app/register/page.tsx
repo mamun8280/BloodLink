@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -15,6 +14,7 @@ import {
   Heart,
   User,
   Mail,
+  Phone,
   Lock,
   Eye,
   EyeOff,
@@ -27,8 +27,8 @@ import {
   Loader2,
   X,
   ChevronDown,
-  CheckCircle2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 type Upazila = {
@@ -48,80 +48,25 @@ type DivisionData = {
 };
 
 const districts = [
-  "Bagerhat",
-  "Bandarban",
-  "Barguna",
-  "Barisal",
-  "Bhola",
-  "Bogura",
-  "Brahmanbaria",
-  "Chandpur",
-  "Chattogram",
-  "Chuadanga",
-  "Cox's Bazar",
-  "Cumilla",
-  "Dhaka",
-  "Dinajpur",
-  "Faridpur",
-  "Feni",
-  "Gaibandha",
-  "Gazipur",
-  "Gopalganj",
-  "Habiganj",
-  "Jamalpur",
-  "Jashore",
-  "Jhalokati",
-  "Jhenaidah",
-  "Joypurhat",
-  "Khagrachhari",
-  "Khulna",
-  "Kishoreganj",
-  "Kurigram",
-  "Kushtia",
-  "Lakshmipur",
-  "Lalmonirhat",
-  "Madaripur",
-  "Magura",
-  "Manikganj",
-  "Meherpur",
-  "Moulvibazar",
-  "Munshiganj",
-  "Mymensingh",
-  "Naogaon",
-  "Narail",
-  "Narayanganj",
-  "Narsingdi",
-  "Natore",
-  "Netrokona",
-  "Nilphamari",
-  "Noakhali",
-  "Pabna",
-  "Panchagarh",
-  "Patuakhali",
-  "Pirojpur",
-  "Rajbari",
-  "Rajshahi",
-  "Rangamati",
-  "Rangpur",
-  "Satkhira",
-  "Shariatpur",
-  "Sherpur",
-  "Sirajganj",
-  "Sunamganj",
-  "Sylhet",
-  "Tangail",
-  "Thakurgaon",
+  "Bagerhat", "Bandarban", "Barguna", "Barisal", "Bhola",
+  "Bogura", "Brahmanbaria", "Chandpur", "Chattogram",
+  "Chuadanga", "Cox's Bazar", "Cumilla", "Dhaka", "Dinajpur",
+  "Faridpur", "Feni", "Gaibandha", "Gazipur", "Gopalganj",
+  "Habiganj", "Jamalpur", "Jashore", "Jhalokati", "Jhenaidah",
+  "Joypurhat", "Khagrachhari", "Khulna", "Kishoreganj",
+  "Kurigram", "Kushtia", "Lakshmipur", "Lalmonirhat",
+  "Madaripur", "Magura", "Manikganj", "Meherpur",
+  "Moulvibazar", "Munshiganj", "Mymensingh", "Naogaon",
+  "Narail", "Narayanganj", "Narsingdi", "Natore",
+  "Netrokona", "Nilphamari", "Noakhali", "Pabna",
+  "Panchagarh", "Patuakhali", "Pirojpur", "Rajbari",
+  "Rajshahi", "Rangamati", "Rangpur", "Satkhira",
+  "Shariatpur", "Sherpur", "Sirajganj", "Sunamganj",
+  "Sylhet", "Tangail", "Thakurgaon",
 ];
 
 const bloodGroups = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
+  "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
 ];
 
 const normalizeName = (value: string) =>
@@ -146,6 +91,7 @@ export default function RegisterPage() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [bloodGroup, setBloodGroup] = useState("");
   const [district, setDistrict] = useState("");
   const [upazila, setUpazila] = useState("");
@@ -160,14 +106,12 @@ export default function RegisterPage() {
 
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [locationData, setLocationData] = useState<DivisionData[]>([]);
   const [isLocationLoading, setIsLocationLoading] = useState(true);
   const [locationError, setLocationError] = useState("");
 
-  // Load Bangladesh location dataset
+  // Load Bangladesh location data
   useEffect(() => {
     let isMounted = true;
 
@@ -197,6 +141,7 @@ export default function RegisterPage() {
           setLocationError(
             "Location data could not be loaded. Please refresh the page."
           );
+          toast.error("Unable to load district and Upazila data.");
         }
       } finally {
         if (isMounted) {
@@ -211,6 +156,15 @@ export default function RegisterPage() {
       isMounted = false;
     };
   }, []);
+
+  // Clean up image preview URL
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [avatarPreview]);
 
   // Get Upazila options based on selected district
   const upazilaOptions = useMemo(() => {
@@ -237,7 +191,6 @@ export default function RegisterPage() {
   const handleDistrictChange = (value: string) => {
     setDistrict(value);
     setUpazila("");
-    setError("");
   };
 
   // Avatar validation
@@ -247,30 +200,31 @@ export default function RegisterPage() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file.");
+      toast.error("Please select a valid image file.");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Profile picture must be smaller than 5MB.");
+      toast.error("Profile picture must be smaller than 5MB.");
+      e.target.value = "";
       return;
     }
 
-    setError("");
     setAvatar(file);
     setAvatarPreview(URL.createObjectURL(file));
+    toast.success("Profile picture selected.");
   };
 
   const removeAvatar = () => {
     setAvatar(null);
     setAvatarPreview("");
+    toast.success("Profile picture removed.");
   };
 
-  // ImgBB Upload
-  const uploadAvatar = async (): Promise<string> => {
-    if (!avatar) {
-      throw new Error("Please upload your profile picture.");
-    }
+  // ImgBB upload (optional)
+  const uploadAvatar = async (): Promise<string | undefined> => {
+    if (!avatar) return undefined;
 
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
 
@@ -291,8 +245,8 @@ export default function RegisterPage() {
 
     const result = await response.json();
 
-    if (!response.ok || !result.success) {
-      throw new Error("Profile picture upload failed.");
+    if (!response.ok || !result.success || !result.data?.url) {
+      throw new Error("Profile picture upload failed. Please try again.");
     }
 
     return result.data.url as string;
@@ -302,66 +256,79 @@ export default function RegisterPage() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    setError("");
-    setSuccess("");
-
     if (!name.trim()) {
-      setError("Please enter your full name.");
+      toast.error("Please enter your full name.");
       return;
     }
 
     if (!email.trim()) {
-      setError("Please enter your email address.");
+      toast.error("Please enter your email address.");
       return;
     }
 
-    if (!avatar) {
-      setError("Please upload your profile picture.");
+    const cleanPhone = phone.replace(/[\s-]/g, "");
+    const phoneRegex = /^(?:\+?88)?01[3-9]\d{8}$/;
+
+    if (!phoneRegex.test(cleanPhone)) {
+      toast.error(
+        "Please enter a valid Bangladesh mobile number (e.g. 017XXXXXXXX)."
+      );
       return;
     }
 
     if (!bloodGroup) {
-      setError("Please select your blood group.");
+      toast.error("Please select your blood group.");
       return;
     }
 
     if (!district) {
-      setError("Please select your district.");
+      toast.error("Please select your district.");
       return;
     }
 
     if (!upazila) {
-      setError("Please select your Upazila / Thana.");
+      toast.error("Please select your Upazila / Thana.");
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      toast.error("Password must be at least 8 characters.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
 
     try {
       setIsLoading(true);
-      setIsUploading(true);
 
-      const uploadedImage = await uploadAvatar();
+      let uploadedImage: string | undefined;
 
-      setIsUploading(false);
+      if (avatar) {
+        setIsUploading(true);
+        toast.loading("Uploading profile picture...", {
+          id: "avatar-upload",
+        });
+
+        uploadedImage = await uploadAvatar();
+
+        toast.success("Profile picture uploaded.", {
+          id: "avatar-upload",
+        });
+      }
 
       const { error: registerError } =
         await authClient.signUp.email({
           name: name.trim(),
           email: email.trim(),
           password,
-          image: uploadedImage,
+          phone: cleanPhone,
           bloodGroup,
           district,
           upazila,
+          ...(uploadedImage ? { image: uploadedImage } : {}),
           callbackURL: "/dashboard",
         });
 
@@ -371,17 +338,19 @@ export default function RegisterPage() {
         );
       }
 
-      setSuccess("Your BloodLink account has been created!");
+      toast.success("Your BloodLink account has been created!");
 
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
+      toast.dismiss("avatar-upload");
+
       const message =
         err instanceof Error
           ? err.message
           : "Something went wrong. Please try again.";
 
-      setError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
       setIsUploading(false);
@@ -390,16 +359,11 @@ export default function RegisterPage() {
 
   return (
     <main className="relative isolate min-h-[calc(100svh-76px)] overflow-hidden bg-[#160910] text-white">
-      {/* Same Premium Background as Login */}
+      {/* Background */}
       <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_15%_20%,rgba(225,29,72,0.35),transparent_40%),radial-gradient(ellipse_at_85%_75%,rgba(190,18,60,0.3),transparent_40%),linear-gradient(135deg,#160910,#3b1020_50%,#190b13)]" />
 
       <div className="pointer-events-none absolute -left-32 top-10 -z-10 h-96 w-96 rounded-full bg-rose-600/20 blur-[120px]" />
-
       <div className="pointer-events-none absolute -right-32 bottom-0 -z-10 h-96 w-96 rounded-full bg-red-500/20 blur-[120px]" />
-
-      <div className="pointer-events-none absolute left-[8%] top-[25%] -z-10 h-3 w-3 rounded-full bg-red-400 shadow-[0_0_25px_8px_rgba(248,113,113,0.4)]" />
-
-      <div className="pointer-events-none absolute right-[12%] top-[35%] -z-10 h-2 w-2 rounded-full bg-rose-300 shadow-[0_0_25px_8px_rgba(251,113,133,0.4)]" />
 
       <div className="relative mx-auto flex min-h-[calc(100svh-76px)] max-w-7xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/20 bg-white/9 shadow-[0_30px_100px_rgba(0,0,0,0.4)] backdrop-blur-3xl lg:grid-cols-[0.9fr_1.1fr]">
@@ -428,9 +392,7 @@ export default function RegisterPage() {
                 <h1 className="mt-7 text-4xl font-bold leading-tight xl:text-5xl">
                   One account.
                   <br />
-                  <span className="text-red-400">
-                    One connection.
-                  </span>
+                  <span className="text-red-400">One connection.</span>
                   <br />
                   Many lives saved.
                 </h1>
@@ -486,7 +448,6 @@ export default function RegisterPage() {
           {/* Register Form */}
           <section className="p-5 sm:p-8 lg:p-10">
             <div className="mx-auto max-w-xl">
-              {/* Top Navigation */}
               <div className="mb-8 flex items-center justify-between">
                 <Link href="/" className="flex items-center gap-2 lg:hidden">
                   <Heart className="h-7 w-7 fill-red-500 text-red-400" />
@@ -506,7 +467,6 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Heading */}
               <div className="mb-7">
                 <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/10">
                   <User className="h-5 w-5 text-red-400" />
@@ -521,7 +481,7 @@ export default function RegisterPage() {
                 </p>
               </div>
 
-              {/* Avatar Upload */}
+              {/* Optional Avatar */}
               <div className="mb-7 flex items-center gap-5 rounded-2xl border border-white/10 bg-white/6 p-4 backdrop-blur-xl">
                 <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-400/20 bg-red-500/10">
                   {avatarPreview ? (
@@ -541,6 +501,7 @@ export default function RegisterPage() {
                       type="button"
                       onClick={removeAvatar}
                       className="absolute right-1 top-1 z-10 rounded-full bg-black/70 p-1 text-white transition hover:bg-red-600"
+                      aria-label="Remove profile picture"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -548,10 +509,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold">
-                    Profile picture
-                    <span className="ml-1 text-red-400">*</span>
-                  </h3>
+                  <h3 className="text-sm font-semibold">Profile picture</h3>
 
                   <p className="mt-1 text-xs text-white/40">
                     Upload a clear photo. Maximum size 5MB.
@@ -584,7 +542,6 @@ export default function RegisterPage() {
 
                     <div className="relative">
                       <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
-
                       <input
                         id="name"
                         type="text"
@@ -608,7 +565,6 @@ export default function RegisterPage() {
 
                     <div className="relative">
                       <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
-
                       <input
                         id="email"
                         type="email"
@@ -621,6 +577,35 @@ export default function RegisterPage() {
                       />
                     </div>
                   </div>
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <label
+                    htmlFor="phone"
+                    className="mb-2 block text-xs font-semibold text-white/70"
+                  >
+                    Phone number <span className="text-red-400">*</span>
+                  </label>
+
+                  <div className="relative">
+                    <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                    <input
+                      id="phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      required
+                      maxLength={16}
+                      autoComplete="tel"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <p className="mt-1.5 text-[11px] text-white/35">
+                    Enter your Bangladesh mobile number.
+                  </p>
                 </div>
 
                 {/* Blood Group */}
@@ -744,12 +729,10 @@ export default function RegisterPage() {
                 </div>
 
                 {locationError && (
-                  <p className="text-xs text-red-300">
-                    {locationError}
-                  </p>
+                  <p className="text-xs text-red-300">{locationError}</p>
                 )}
 
-                {/* Password and Confirm Password */}
+                {/* Password Fields */}
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label
@@ -777,7 +760,9 @@ export default function RegisterPage() {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
                         className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 transition hover:text-white"
                       >
                         {showPassword ? (
@@ -836,22 +821,6 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                {/* Error */}
-                {error && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-                    <X className="mt-0.5 h-4 w-4 shrink-0" />
-                    <p>{error}</p>
-                  </div>
-                )}
-
-                {/* Success */}
-                {success && (
-                  <div className="flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <p>{success}</p>
-                  </div>
-                )}
-
                 {/* Submit */}
                 <button
                   type="submit"
@@ -873,7 +842,6 @@ export default function RegisterPage() {
                   )}
                 </button>
 
-                {/* Security */}
                 <div className="flex items-center justify-center gap-2 pt-1 text-center text-xs text-white/35">
                   <ShieldCheck className="h-4 w-4 text-emerald-400/70" />
                   Your information is protected and secure.

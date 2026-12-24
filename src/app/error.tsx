@@ -29,7 +29,7 @@ export default function ErrorPage({
       <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-red-700/20 blur-[120px]" />
       <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-rose-600/20 blur-[120px]" />
 
-      <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center shadow-2xl backdrop-blur-2xl sm:p-12">
+      <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-white/4 p-8 text-center shadow-2xl backdrop-blur-2xl sm:p-12">
         {/* Error Icon */}
         <div className="mx-auto mb-7 flex h-20 w-20 items-center justify-center rounded-3xl4ed-400/20 bg-red-500/10">
           <AlertTriangle className="h-10 w-10 text-red-400" />

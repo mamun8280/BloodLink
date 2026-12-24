@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-import Navbar from "./components/shared/Navbar";
+import AppShell from "./components/shared/AppShell";
 import Chatbot from "./components/shared/Chatbot";
+import { Toaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,13 +34,17 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-screen antialiased">
-        <Navbar />
-
-        <main className="pt-19">
-          {children}
-        </main>
+        <AppShell>{children}</AppShell>
 
         <Chatbot />
+
+        <Toaster
+          position="top-right"
+          richColors
+          closeButton
+          duration={4000}
+          theme="dark"
+        />
       </body>
     </html>
   );
