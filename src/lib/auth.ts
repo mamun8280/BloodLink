@@ -18,12 +18,19 @@ if (!process.env.BETTER_AUTH_SECRET) {
   throw new Error("BETTER_AUTH_SECRET is missing");
 }
 
-if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
-  throw new Error("Google OAuth credentials are missing");
-}
-
 const client = new MongoClient(uri);
 const db = client.db(dbName);
+
+// Google OAuth will be enabled later when credentials are configured.
+const socialProviders =
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        },
+      }
+    : {};
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
@@ -35,12 +42,7 @@ export const auth = betterAuth({
     enabled: true,
   },
 
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    },
-  },
+  socialProviders,
 
   trustedOrigins: [
     "http://localhost:3000",
@@ -66,11 +68,13 @@ export const auth = betterAuth({
       },
       role: {
         type: "string",
+        required: false,
         defaultValue: "donor",
         input: false,
       },
       status: {
         type: "string",
+        required: false,
         defaultValue: "active",
         input: false,
       },

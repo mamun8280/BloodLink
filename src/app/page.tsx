@@ -6,7 +6,7 @@ export default function HomePage() {
     <>
       <HeroBanner />
 
-      {/* তোমার Home Page-এর বাকি content এখানে থাকবে */}
+      
     </>
   );
 }
