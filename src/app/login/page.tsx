@@ -25,10 +25,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Email and Password Login
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -55,30 +53,8 @@ export default function LoginPage() {
     }
   };
 
-  // Google Login
-  const handleGoogleLogin = async () => {
-    setError("");
-    setIsGoogleLoading(true);
-
-    try {
-      const { error: googleError } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/dashboard",
-      });
-
-      if (googleError) {
-        setError(googleError.message || "Google login failed.");
-        setIsGoogleLoading(false);
-      }
-    } catch {
-      setError("Unable to sign in with Google. Please try again.");
-      setIsGoogleLoading(false);
-    }
-  };
-
   return (
-    <main className="relative isolate flex min-h-[calc(100svh-6rem)] items-center justify-center overflow-hidden bg-[#160910] px-4 py-12 sm:px-6 lg:px-8">
-
+    <main className="relative isolate flex min-h-[calc(100svh-76px)] items-center justify-center overflow-hidden bg-[#160910] px-4 py-12 sm:px-6 lg:px-8">
       {/* Premium Background */}
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_15%_20%,rgba(225,29,72,0.35),transparent_40%),radial-gradient(ellipse_at_85%_75%,rgba(190,18,60,0.3),transparent_40%),linear-gradient(135deg,#160910,#3b1020_50%,#190b13)]" />
 
@@ -89,10 +65,8 @@ export default function LoginPage() {
       <div className="absolute right-[12%] top-[35%] -z-10 h-2 w-2 rounded-full bg-rose-300 shadow-[0_0_25px_8px_rgba(251,113,133,0.4)]" />
 
       <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
-
         {/* Left Section */}
         <section className="hidden space-y-8 text-white lg:block">
-
           <div className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[0.07] px-5 py-3 backdrop-blur-xl">
             <Heart size={19} fill="currentColor" className="text-red-400" />
             <span className="text-sm font-medium text-white/80">
@@ -108,7 +82,7 @@ export default function LoginPage() {
             <h1 className="text-5xl font-black leading-[1.15] tracking-tight xl:text-6xl">
               Every Drop
               <br />
-              <span className="bg-gradient-to-r from-red-400 via-rose-400 to-pink-300 bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-red-400 via-rose-400 to-pink-300 bg-clip-text text-transparent">
                 Matters.
               </span>
               <br />
@@ -122,7 +96,7 @@ export default function LoginPage() {
           </div>
 
           <div className="grid max-w-lg grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white/10">
+            <div className="rounded-2xl border border-white/10 bg-white/6 p-5 backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white/10">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/20 text-red-400">
                 <Droplets size={23} />
               </div>
@@ -132,7 +106,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white/10">
+            <div className="rounded-2xl border border-white/10 bg-white/6 p-5 backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white/10">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300">
                 <HeartHandshake size={23} />
               </div>
@@ -163,11 +137,8 @@ export default function LoginPage() {
 
         {/* Login Card */}
         <section className="mx-auto w-full max-w-md">
-
-          <div className="relative overflow-hidden rounded-[30px] border border-white/20 bg-white/[0.09] p-7 shadow-[0_30px_100px_rgba(0,0,0,0.4)] backdrop-blur-3xl sm:p-10">
-
-            {/* Glass Effects */}
-            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent" />
+          <div className="relative overflow-hidden rounded-[30px] border border-white/20 bg-white/9 p-7 shadow-[0_30px_100px_rgba(0,0,0,0.4)] backdrop-blur-3xl sm:p-10">
+            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-white/80 to-transparent" />
             <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-red-500/15 blur-3xl" />
 
             {/* Logo */}
@@ -175,7 +146,7 @@ export default function LoginPage() {
               href="/"
               className="relative mb-9 flex items-center justify-center gap-3"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-300/30 bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-500/30">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-300/30 bg-linear-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-500/30">
                 <Heart size={25} fill="currentColor" />
               </div>
 
@@ -209,9 +180,8 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Email and Password Form */}
+            {/* Login Form */}
             <form onSubmit={handleLogin} className="relative space-y-5">
-
               {/* Email */}
               <div>
                 <label
@@ -235,7 +205,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     required
                     autoComplete="email"
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.07] py-4 pl-12 pr-4 text-sm text-white outline-none backdrop-blur-xl transition placeholder:text-white/30 hover:border-white/25 focus:border-red-400/70 focus:bg-white/[0.11] focus:ring-4 focus:ring-red-500/10"
+                    className="w-full rounded-xl border border-white/15 bg-white/[0.07] py-4 pl-12 pr-4 text-sm text-white outline-none backdrop-blur-xl transition placeholder:text-white/30 hover:border-white/25 focus:border-red-400/70 focus:bg-white/11 focus:ring-4 focus:ring-red-500/10"
                   />
                 </div>
               </div>
@@ -263,7 +233,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.07] py-4 pl-12 pr-12 text-sm text-white outline-none backdrop-blur-xl transition placeholder:text-white/30 hover:border-white/25 focus:border-red-400/70 focus:bg-white/[0.11] focus:ring-4 focus:ring-red-500/10"
+                    className="w-full rounded-xl border border-white/15 bg-white/[0.07] py-4 pl-12 pr-12 text-sm text-white outline-none backdrop-blur-xl transition placeholder:text-white/30 hover:border-white/25 focus:border-red-400/70 focus:bg-white/11 focus:ring-4 focus:ring-red-500/10"
                   />
 
                   <button
@@ -280,8 +250,8 @@ export default function LoginPage() {
               {/* Submit */}
               <button
                 type="submit"
-                disabled={isLoading || isGoogleLoading}
-                className="group flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 py-4 font-bold text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_15px_35px_rgba(225,29,72,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isLoading}
+                className="group flex w-full items-center justify-center gap-3 rounded-xl bg-linear-to-r from-red-600 via-rose-600 to-red-600 py-4 font-bold text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_15px_35px_rgba(225,29,72,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading ? (
                   <>
@@ -299,53 +269,6 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-
-            {/* Divider */}
-            <div className="relative my-6 flex items-center">
-              <div className="grow border-t border-white/15" />
-              <span className="mx-4 text-xs font-medium uppercase tracking-wider text-white/40">
-                Or continue with
-              </span>
-              <div className="grow border-t border-white/15" />
-            </div>
-
-            {/* Google Login */}
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={isGoogleLoading || isLoading}
-              className="group flex w-full items-center justify-center gap-3 rounded-xl border border-white/20 bg-white/[0.07] py-3.5 text-sm font-semibold text-white backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/13 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isGoogleLoading ? (
-                <>
-                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  Connecting to Google...
-                </>
-              ) : (
-                <>
-                  <svg viewBox="0 0 48 48" className="h-5 w-5">
-                    <path
-                      fill="#EA4335"
-                      d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.8-6.8C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"
-                      transform="translate(0 4)"
-                    />
-                    <path
-                      fill="#4285F4"
-                      d="M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.9c-.6 3-2.3 5.5-4.7 7.2l7.6 5.9c4.5-4.1 7.2-10.2 7.2-17.6z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M10.5 28.6a14.4 14.4 0 0 1 0-9.2l-8-6.2a23.9 23.9 0 0 0 0 21.6z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M24 48c6.5 0 11.9-2.1 15.9-5.9l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"
-                    />
-                  </svg>
-                  Continue with Google
-                </>
-              )}
-            </button>
 
             {/* Register */}
             <div className="relative mt-7 text-center">

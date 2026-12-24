@@ -173,7 +173,6 @@ export default function RegisterPage() {
 
     const loadLocations = async () => {
       try {
-        setIsLocationLoading(true);
         setLocationError("");
 
         const response = await fetch(
@@ -241,6 +240,7 @@ export default function RegisterPage() {
     setError("");
   };
 
+  // Avatar validation
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
 
@@ -266,6 +266,7 @@ export default function RegisterPage() {
     setAvatarPreview("");
   };
 
+  // ImgBB Upload
   const uploadAvatar = async (): Promise<string> => {
     if (!avatar) {
       throw new Error("Please upload your profile picture.");
@@ -297,6 +298,7 @@ export default function RegisterPage() {
     return result.data.url as string;
   };
 
+  // Registration
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -387,18 +389,22 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#160810] text-white">
-      {/* Background effects */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-40 -top-40 h-125 w-125 rounded-full bg-red-600/20 blur-[130px]" />
-        <div className="absolute -bottom-40 -right-40 h-125 w-125 rounded-full bg-rose-700/20 blur-[130px]" />
-        <div className="absolute left-1/2 top-1/2 h-100 w-100 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-500/[0.07] blur-[120px]" />
-      </div>
+    <main className="relative isolate min-h-[calc(100svh-76px)] overflow-hidden bg-[#160910] text-white">
+      {/* Same Premium Background as Login */}
+      <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_15%_20%,rgba(225,29,72,0.35),transparent_40%),radial-gradient(ellipse_at_85%_75%,rgba(190,18,60,0.3),transparent_40%),linear-gradient(135deg,#160910,#3b1020_50%,#190b13)]" />
 
-      <div className="relative mx-auto flex min-h-screen max-w-7xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/10 bg-white/[0.035] shadow-2xl shadow-black/40 backdrop-blur-2xl lg:grid-cols-[0.9fr_1.1fr]">
-          {/* Left panel */}
-          <section className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-linear-to-br from-red-950/80 via-[#30101f]/80 to-[#190a13]/90 p-10 lg:flex">
+      <div className="pointer-events-none absolute -left-32 top-10 -z-10 h-96 w-96 rounded-full bg-rose-600/20 blur-[120px]" />
+
+      <div className="pointer-events-none absolute -right-32 bottom-0 -z-10 h-96 w-96 rounded-full bg-red-500/20 blur-[120px]" />
+
+      <div className="pointer-events-none absolute left-[8%] top-[25%] -z-10 h-3 w-3 rounded-full bg-red-400 shadow-[0_0_25px_8px_rgba(248,113,113,0.4)]" />
+
+      <div className="pointer-events-none absolute right-[12%] top-[35%] -z-10 h-2 w-2 rounded-full bg-rose-300 shadow-[0_0_25px_8px_rgba(251,113,133,0.4)]" />
+
+      <div className="relative mx-auto flex min-h-[calc(100svh-76px)] max-w-7xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/20 bg-white/9 shadow-[0_30px_100px_rgba(0,0,0,0.4)] backdrop-blur-3xl lg:grid-cols-[0.9fr_1.1fr]">
+          {/* Left Panel */}
+          <section className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-linear-to-br from-red-950/70 via-[#3b1020]/80 to-[#190b13]/90 p-10 lg:flex">
             <div className="absolute -right-24 top-20 h-72 w-72 rounded-full border border-red-300/10" />
             <div className="absolute -right-12 top-32 h-48 w-48 rounded-full border border-red-300/10" />
 
@@ -477,9 +483,10 @@ export default function RegisterPage() {
             </p>
           </section>
 
-          {/* Register form */}
+          {/* Register Form */}
           <section className="p-5 sm:p-8 lg:p-10">
             <div className="mx-auto max-w-xl">
+              {/* Top Navigation */}
               <div className="mb-8 flex items-center justify-between">
                 <Link href="/" className="flex items-center gap-2 lg:hidden">
                   <Heart className="h-7 w-7 fill-red-500 text-red-400" />
@@ -499,6 +506,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
+              {/* Heading */}
               <div className="mb-7">
                 <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/10">
                   <User className="h-5 w-5 text-red-400" />
@@ -513,8 +521,8 @@ export default function RegisterPage() {
                 </p>
               </div>
 
-              {/* Avatar upload */}
-              <div className="mb-7 flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+              {/* Avatar Upload */}
+              <div className="mb-7 flex items-center gap-5 rounded-2xl border border-white/10 bg-white/6 p-4 backdrop-blur-xl">
                 <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-400/20 bg-red-500/10">
                   {avatarPreview ? (
                     <Image
@@ -564,7 +572,7 @@ export default function RegisterPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
-                {/* Name and email */}
+                {/* Name and Email */}
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label
@@ -615,7 +623,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                {/* Blood group */}
+                {/* Blood Group */}
                 <div>
                   <label
                     htmlFor="bloodGroup"
@@ -741,7 +749,7 @@ export default function RegisterPage() {
                   </p>
                 )}
 
-                {/* Password */}
+                {/* Password and Confirm Password */}
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label
@@ -769,6 +777,7 @@ export default function RegisterPage() {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                         className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 transition hover:text-white"
                       >
                         {showPassword ? (
@@ -810,6 +819,11 @@ export default function RegisterPage() {
                         onClick={() =>
                           setShowConfirmPassword(!showConfirmPassword)
                         }
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide password"
+                            : "Show password"
+                        }
                         className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 transition hover:text-white"
                       >
                         {showConfirmPassword ? (
@@ -822,7 +836,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                {/* Error and success */}
+                {/* Error */}
                 {error && (
                   <div className="flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
                     <X className="mt-0.5 h-4 w-4 shrink-0" />
@@ -830,6 +844,7 @@ export default function RegisterPage() {
                   </div>
                 )}
 
+                {/* Success */}
                 {success && (
                   <div className="flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
                     <CheckCircle2 className="h-4 w-4" />
@@ -841,7 +856,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={isLoading || isLocationLoading}
-                  className="group flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-500 py-4 text-sm font-bold text-white shadow-lg shadow-red-950/30 transition hover:from-red-500 hover:to-rose-400 hover:shadow-red-900/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 via-rose-600 to-red-600 py-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_15px_35px_rgba(225,29,72,0.4)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isLoading ? (
                     <>
@@ -858,6 +873,7 @@ export default function RegisterPage() {
                   )}
                 </button>
 
+                {/* Security */}
                 <div className="flex items-center justify-center gap-2 pt-1 text-center text-xs text-white/35">
                   <ShieldCheck className="h-4 w-4 text-emerald-400/70" />
                   Your information is protected and secure.

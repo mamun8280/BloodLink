@@ -4,7 +4,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import Navbar from "./components/shared/Navbar";
-import HeroBanner from "./components/home/HeroBanner";
 import Chatbot from "./components/shared/Chatbot";
 
 const geistSans = Geist({
@@ -33,15 +32,12 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="antialiased">
+      <body className="min-h-screen antialiased">
         <Navbar />
 
-        {/* Hero Banner - Only Home Page */}
-        {/*
-          Home page-এর HeroBanner এখন page-level এ render হবে।
-        */}
-
-        <main className="pt-24">{children}</main>
+        <main className="pt-19">
+          {children}
+        </main>
 
         <Chatbot />
       </body>

@@ -98,7 +98,6 @@ export default function Navbar({
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
       <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:px-6">
-
         {/* Logo */}
         <Link
           href="/"
@@ -243,7 +242,7 @@ export default function Navbar({
 
       {/* Mobile Navigation */}
       {mobileOpen && (
-        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/20 bg-slate-950/80 p-3 shadow-xl backdrop-blur-2xl lg:hidden">
+        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/20 bg-slate-950/90 p-3 shadow-xl backdrop-blur-2xl lg:hidden">
           <div className="flex flex-col gap-1">
             <Link
               href="/search-donors"

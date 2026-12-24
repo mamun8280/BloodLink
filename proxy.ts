@@ -1,0 +1,165 @@
+
+import { NextRequest, NextResponse } from "next/server";
+
+type UserRole = "admin" | "donor" | "volunteer";
+
+type AuthUser = {
+  id: string;
+  role?: string;
+};
+
+type SessionResponse = {
+  user?: AuthUser;
+  session?: {
+    id: string;
+  };
+} | null;
+
+// Safe callback URL: external website redirect বন্ধ রাখবে।
+function getSafeCallbackURL(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/dashboard";
+  }
+
+  return value;
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
+  // Public donation request listing.
+  // কিন্তু /donation-requests/[id] private.
+  if (pathname === "/donation-requests") {
+    return NextResponse.next();
+  }
+
+  // Public pages.
+  const isAuthPage =
+    pathname === "/login" || pathname === "/register";
+
+  const isPrivatePage =
+    pathname === "/funding" ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname.startsWith("/donation-requests/");
+
+  // অন্য public route হলে সরাসরি যেতে দাও।
+  if (!isAuthPage && !isPrivatePage) {
+    return NextResponse.next();
+  }
+
+  // Better Auth session cookie.
+  const cookie = request.headers.get("cookie");
+
+  // Cookie না থাকলে login page-এ পাঠাও।
+  if (!cookie) {
+    if (isAuthPage) {
+      return NextResponse.next();
+    }
+
+    const loginURL = new URL("/login", request.url);
+    loginURL.searchParams.set(
+      "callbackURL",
+      `${pathname}${search}`
+    );
+
+    return NextResponse.redirect(loginURL);
+  }
+
+  let authData: SessionResponse = null;
+
+  try {
+    // Better Auth থেকে current session যাচাই।
+    const response = await fetch(
+      new URL("/api/auth/get-session", request.url),
+      {
+        method: "GET",
+        headers: {
+          cookie,
+        },
+        cache: "no-store",
+      }
+    );
+
+    if (response.ok) {
+      authData = await response.json();
+    }
+  } catch (error) {
+    console.error("Session verification failed:", error);
+  }
+
+  const user = authData?.user;
+
+  // Session নেই বা invalid হলে login-এ পাঠাও।
+  if (!user) {
+    if (isAuthPage) {
+      return NextResponse.next();
+    }
+
+    const loginURL = new URL("/login", request.url);
+    loginURL.searchParams.set(
+      "callbackURL",
+      `${pathname}${search}`
+    );
+
+    return NextResponse.redirect(loginURL);
+  }
+
+  // Login করা user login/register page-এ গেলে dashboard-এ পাঠাও।
+  if (isAuthPage) {
+    const callbackURL = getSafeCallbackURL(
+      request.nextUrl.searchParams.get("callbackURL")
+    );
+
+    return NextResponse.redirect(
+      new URL(callbackURL, request.url)
+    );
+  }
+
+  // Role check.
+  const role = user.role?.toLowerCase();
+
+  // Admin-only route.
+  if (pathname === "/dashboard/all-users") {
+    if (role !== "admin") {
+      return NextResponse.redirect(
+        new URL("/dashboard?error=forbidden", request.url)
+      );
+    }
+  }
+
+  // Volunteer and Admin route.
+  if (
+    pathname === "/dashboard/all-blood-donation-request"
+  ) {
+    if (role !== "admin" && role !== "volunteer") {
+      return NextResponse.redirect(
+        new URL("/dashboard?error=forbidden", request.url)
+      );
+    }
+  }
+
+  // Donor and Admin routes.
+  if (
+    pathname === "/dashboard/my-donation-requests" ||
+    pathname === "/dashboard/create-donation-request"
+  ) {
+    if (role !== "admin" && role !== "donor" && role !== "user") {
+      return NextResponse.redirect(
+        new URL("/dashboard?error=forbidden", request.url)
+      );
+    }
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    "/login",
+    "/register",
+    "/dashboard/:path*",
+    "/funding",
+    "/donation-requests/:path*",
+  ],
+};
