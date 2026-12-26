@@ -18,6 +18,8 @@ import {
   XCircle,
   ChevronLeft,
   ChevronRight,
+  Plus,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -33,6 +35,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
+
 type DonationRequest = {
   _id: string;
   recipientName: string;
@@ -44,7 +48,7 @@ type DonationRequest = {
   donationDate: string;
   donationTime: string;
   requestMessage: string;
-  status: "pending" | "inprogress" | "done" | "canceled";
+  status: DonationStatus;
   donorName?: string;
   donorEmail?: string;
   createdAt?: string;
@@ -63,11 +67,15 @@ const filters = [
   { label: "Canceled", value: "canceled" },
 ];
 
-const statusStyles: Record<string, string> = {
-  pending: "bg-amber-500/15 text-amber-300 border-amber-400/20",
-  inprogress: "bg-blue-500/15 text-blue-300 border-blue-400/20",
-  done: "bg-emerald-500/15 text-emerald-300 border-emerald-400/20",
-  canceled: "bg-red-500/15 text-red-300 border-red-400/20",
+const statusStyles: Record<DonationStatus, string> = {
+  pending:
+    "bg-amber-500/15 text-amber-300 border-amber-400/20",
+  inprogress:
+    "bg-blue-500/15 text-blue-300 border-blue-400/20",
+  done:
+    "bg-emerald-500/15 text-emerald-300 border-emerald-400/20",
+  canceled:
+    "bg-red-500/15 text-red-300 border-red-400/20",
 };
 
 export default function MyDonationRequestsPage() {
@@ -81,26 +89,27 @@ export default function MyDonationRequestsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalRequests, setTotalRequests] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [deleteRequest, setDeleteRequest] =
     useState<DonationRequest | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Fetch requests whenever filter, page or refresh changes.
+  // Load logged-in donor's requests.
   useEffect(() => {
     let isActive = true;
 
     const loadRequests = async () => {
+      setLoading(true);
+
       try {
         const tokenResult = await authClient.token();
         const token = tokenResult.data?.token;
 
         if (!token) {
-          if (isActive) {
-            toast.error("Please login to continue.");
-            router.push("/login");
-          }
+          toast.error("Please login to continue.");
+          router.push("/login");
           return;
         }
 
@@ -116,6 +125,7 @@ export default function MyDonationRequestsPage() {
         const response = await fetch(
           `${API_URL}/api/donation-requests/my?${params.toString()}`,
           {
+            method: "GET",
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -131,18 +141,29 @@ export default function MyDonationRequestsPage() {
           );
         }
 
-        if (isActive) {
-          const list = Array.isArray(data.data)
-            ? data.data
-            : Array.isArray(data.requests)
-              ? data.requests
-              : [];
+        if (!isActive) return;
 
-          setRequests(list);
-          setTotalPages(
-            data.pagination?.totalPages || data.totalPages || 1
-          );
-        }
+        const list = Array.isArray(data.data)
+          ? data.data
+          : Array.isArray(data.requests)
+            ? data.requests
+            : [];
+
+        setRequests(list);
+
+        const pages = Number(
+          data.pagination?.totalPages ?? data.totalPages ?? 1
+        );
+
+        const total = Number(
+          data.pagination?.totalRequests ??
+            data.pagination?.total ??
+            data.total ??
+            list.length
+        );
+
+        setTotalPages(Math.max(1, pages));
+        setTotalRequests(total);
       } catch (error) {
         if (isActive) {
           toast.error(
@@ -150,6 +171,10 @@ export default function MyDonationRequestsPage() {
               ? error.message
               : "Something went wrong."
           );
+
+          setRequests([]);
+          setTotalPages(1);
+          setTotalRequests(0);
         }
       } finally {
         if (isActive) {
@@ -158,40 +183,46 @@ export default function MyDonationRequestsPage() {
       }
     };
 
-    loadRequests();
+    void loadRequests();
 
     return () => {
       isActive = false;
     };
   }, [activeFilter, page, refreshKey, router]);
 
-  // Search current page requests.
+  // Search loaded requests.
   const filteredRequests = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
     if (!keyword) return requests;
 
-    return requests.filter((request) =>
-      [
+    return requests.filter((request) => {
+      const searchableValues = [
         request.recipientName,
         request.recipientDistrict,
         request.recipientUpazila,
         request.bloodGroup,
         request.hospitalName,
-      ]
-        .filter(Boolean)
-        .some((value) => value.toLowerCase().includes(keyword))
-    );
+        request.status,
+      ];
+
+      return searchableValues.some((value) =>
+        String(value || "").toLowerCase().includes(keyword)
+      );
+    });
   }, [requests, search]);
 
-  // View and Edit use the same details page.
+  // View donation request details.
   const openDetails = (id: string) => {
     router.push(`/dashboard/my-donation-requests/${id}`);
   };
 
-  // Refresh list.
+  // Edit donation request.
+  const openEdit = (id: string) => {
+    router.push(`/dashboard/my-donation-requests/${id}/edit`);
+  };
+
   const handleRefresh = () => {
-    setLoading(true);
     setRefreshKey((current) => current + 1);
   };
 
@@ -246,7 +277,6 @@ export default function MyDonationRequestsPage() {
           : "Donation canceled successfully."
       );
 
-      setLoading(true);
       setRefreshKey((current) => current + 1);
     } catch (error) {
       toast.error(
@@ -297,12 +327,9 @@ export default function MyDonationRequestsPage() {
 
       setDeleteRequest(null);
 
-      // If this was the only item on the current page,
-      // go back one page when possible.
       if (requests.length === 1 && page > 1) {
         setPage((current) => current - 1);
       } else {
-        setLoading(true);
         setRefreshKey((current) => current + 1);
       }
     } catch (error) {
@@ -316,9 +343,15 @@ export default function MyDonationRequestsPage() {
     }
   };
 
-  // Format date.
   const formatDate = (date: string) => {
     if (!date) return "N/A";
+
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+    if (dateOnly) {
+      const [, year, month, day] = dateOnly;
+      return `${day}/${month}/${year}`;
+    }
 
     const parsedDate = new Date(date);
 
@@ -378,7 +411,6 @@ export default function MyDonationRequestsPage() {
                     if (activeFilter !== filter.value) {
                       setActiveFilter(filter.value);
                       setPage(1);
-                      setLoading(true);
                     }
                   }}
                   className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition ${
@@ -405,6 +437,10 @@ export default function MyDonationRequestsPage() {
                 className="w-full rounded-xl border border-white/10 bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-rose-500/50"
               />
             </div>
+
+            <p className="mt-3 text-xs text-white/40">
+              Showing {filteredRequests.length} requests on this page.
+            </p>
           </div>
 
           {/* Table */}
@@ -440,7 +476,10 @@ export default function MyDonationRequestsPage() {
                     }
                     className="mt-5 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-5 py-3 text-sm font-semibold transition hover:brightness-110"
                   >
-                    Create Donation Request
+                    <span className="inline-flex items-center gap-2">
+                      <Plus size={16} />
+                      Create Donation Request
+                    </span>
                   </button>
                 )}
               </div>
@@ -525,7 +564,7 @@ export default function MyDonationRequestsPage() {
                         </span>
                       </td>
 
-                      {/* Donor Info: only In Progress */}
+                      {/* Donor Info */}
                       <td className="px-6 py-5">
                         {request.status === "inprogress" ? (
                           <div>
@@ -546,7 +585,7 @@ export default function MyDonationRequestsPage() {
                       <td className="px-6 py-5">
                         <div className="flex items-center gap-2">
 
-                          {/* View: all statuses */}
+                          {/* View */}
                           <button
                             onClick={() => openDetails(request._id)}
                             title="View Details"
@@ -558,7 +597,7 @@ export default function MyDonationRequestsPage() {
                           {/* Edit: Pending only */}
                           {request.status === "pending" && (
                             <button
-                              onClick={() => openDetails(request._id)}
+                              onClick={() => openEdit(request._id)}
                               title="Edit Request"
                               className="rounded-lg border border-white/10 bg-white/6 p-2.5 text-white/70 transition hover:border-amber-400/30 hover:bg-amber-500/15 hover:text-amber-300"
                             >
@@ -571,7 +610,7 @@ export default function MyDonationRequestsPage() {
                             <button
                               onClick={() => setDeleteRequest(request)}
                               title="Delete Request"
-                              className="rounded-lg border border-white/10 bg-white/6 p-2.5 text-white/70 transition hover:border-red-400/30 hover:bg-red-500/15 hover:text-red-300"
+                                className="rounded-lg border border-white/10 bg-white/6 p-2.5 text-white/70 transition hover:border-red-400/30 hover:bg-red-500/15 hover:text-red-300"
                             >
                               <Trash2 size={16} />
                             </button>
@@ -581,9 +620,7 @@ export default function MyDonationRequestsPage() {
                           {request.status === "inprogress" && (
                             <>
                               <button
-                                onClick={() =>
-                                  updateStatus(request, "done")
-                                }
+                                onClick={() => updateStatus(request, "done")}
                                 disabled={updatingId === request._id}
                                 title="Mark as Done"
                                 className="rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-2.5 text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-40"
@@ -617,14 +654,14 @@ export default function MyDonationRequestsPage() {
             <div className="flex flex-col justify-between gap-4 border-t border-white/10 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
               <p className="text-sm text-white/45">
                 Page {page} of {totalPages}
+                {totalRequests > 0 && ` • ${totalRequests} total requests`}
               </p>
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    setPage((current) => Math.max(1, current - 1));
-                    setLoading(true);
-                  }}
+                  onClick={() =>
+                    setPage((current) => Math.max(1, current - 1))
+                  }
                   disabled={page <= 1}
                   className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
                 >
@@ -633,12 +670,11 @@ export default function MyDonationRequestsPage() {
                 </button>
 
                 <button
-                  onClick={() => {
+                  onClick={() =>
                     setPage((current) =>
                       Math.min(totalPages, current + 1)
-                    );
-                    setLoading(true);
-                  }}
+                    )
+                  }
                   disabled={page >= totalPages}
                   className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
                 >
@@ -657,7 +693,10 @@ export default function MyDonationRequestsPage() {
           }
           className="mt-6 rounded-xl bg-linear-to-r from-red-600 via-rose-600 to-red-600 px-5 py-3 text-sm font-semibold shadow-lg shadow-rose-950/30 transition hover:brightness-110"
         >
-          + Create New Request
+          <span className="inline-flex items-center gap-2">
+            <Plus size={16} />
+            Create New Request
+          </span>
         </button>
       </div>
 
@@ -672,7 +711,8 @@ export default function MyDonationRequestsPage() {
       >
         <AlertDialogContent className="border border-white/10 bg-[#25101b] text-white">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold">
+            <AlertDialogTitle className="flex items-center gap-2 text-xl font-bold">
+              <AlertTriangle className="text-red-400" size={21} />
               Delete Donation Request?
             </AlertDialogTitle>
 
@@ -694,10 +734,7 @@ export default function MyDonationRequestsPage() {
             </AlertDialogCancel>
 
             <AlertDialogAction
-              onClick={(event) => {
-                event.preventDefault();
-                void handleDelete();
-              }}
+              onClick={() => void handleDelete()}
               disabled={deleting}
               className="bg-linear-to-r from-red-600 to-rose-600 text-white hover:brightness-110"
             >
