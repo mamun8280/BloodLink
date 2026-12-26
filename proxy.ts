@@ -18,10 +18,25 @@ type SessionResponse = {
 // Safe callback URL: external website redirect বন্ধ রাখবে।
 function getSafeCallbackURL(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/dashboard";
+    return null;
   }
 
   return value;
+}
+
+// Role অনুযায়ী Dashboard URL
+function getDashboardURL(role?: string): string {
+  const normalizedRole = role?.toLowerCase();
+
+  if (normalizedRole === "admin") {
+    return "/dashboard/admin";
+  }
+
+  if (normalizedRole === "volunteer") {
+    return "/dashboard/volunteer";
+  }
+
+  return "/dashboard";
 }
 
 export async function proxy(request: NextRequest) {
@@ -33,7 +48,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Public pages.
+  // Public authentication pages.
   const isAuthPage =
     pathname === "/login" || pathname === "/register";
 
@@ -58,6 +73,7 @@ export async function proxy(request: NextRequest) {
     }
 
     const loginURL = new URL("/login", request.url);
+
     loginURL.searchParams.set(
       "callbackURL",
       `${pathname}${search}`
@@ -97,6 +113,7 @@ export async function proxy(request: NextRequest) {
     }
 
     const loginURL = new URL("/login", request.url);
+
     loginURL.searchParams.set(
       "callbackURL",
       `${pathname}${search}`
@@ -105,48 +122,77 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginURL);
   }
 
-  // Login করা user login/register page-এ গেলে dashboard-এ পাঠাও।
+  const role = user.role?.toLowerCase();
+  const dashboardURL = getDashboardURL(role);
+
+  // Login করা user login/register page-এ গেলে
+  // callback না থাকলে role অনুযায়ী dashboard-এ পাঠাও।
   if (isAuthPage) {
     const callbackURL = getSafeCallbackURL(
       request.nextUrl.searchParams.get("callbackURL")
     );
 
+    const destination =
+      callbackURL && callbackURL !== "/dashboard"
+        ? callbackURL
+        : dashboardURL;
+
     return NextResponse.redirect(
-      new URL(callbackURL, request.url)
+      new URL(destination, request.url)
     );
   }
 
-  // Role check.
-  const role = user.role?.toLowerCase();
+  // /dashboard এ গেলে role অনুযায়ী নিজস্ব dashboard দেখাবে।
+  if (pathname === "/dashboard") {
+    return NextResponse.redirect(
+      new URL(dashboardURL, request.url)
+    );
+  }
 
-  // Admin-only route.
-  if (pathname === "/dashboard/all-users") {
+  // Admin-only routes.
+  if (
+    pathname === "/dashboard/admin" ||
+    pathname.startsWith("/dashboard/admin/") ||
+    pathname === "/dashboard/all-users"
+  ) {
     if (role !== "admin") {
       return NextResponse.redirect(
-        new URL("/dashboard?error=forbidden", request.url)
+        new URL(`${dashboardURL}?error=forbidden`, request.url)
       );
     }
   }
 
-  // Volunteer and Admin route.
+  // Volunteer-only dashboard.
+  if (
+    pathname === "/dashboard/volunteer" ||
+    pathname.startsWith("/dashboard/volunteer/")
+  ) {
+    if (role !== "volunteer") {
+      return NextResponse.redirect(
+        new URL(`${dashboardURL}?error=forbidden`, request.url)
+      );
+    }
+  }
+
+  // Volunteer and Admin routes.
   if (
     pathname === "/dashboard/all-blood-donation-request"
   ) {
     if (role !== "admin" && role !== "volunteer") {
       return NextResponse.redirect(
-        new URL("/dashboard?error=forbidden", request.url)
+        new URL(`${dashboardURL}?error=forbidden`, request.url)
       );
     }
   }
 
-  // Donor and Admin routes.
+  // Donor-only routes.
   if (
     pathname === "/dashboard/my-donation-requests" ||
     pathname === "/dashboard/create-donation-request"
   ) {
-    if (role !== "admin" && role !== "donor" && role !== "user") {
+    if (role !== "donor" && role !== "user") {
       return NextResponse.redirect(
-        new URL("/dashboard?error=forbidden", request.url)
+        new URL(`${dashboardURL}?error=forbidden`, request.url)
       );
     }
   }

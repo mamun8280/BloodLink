@@ -62,10 +62,18 @@ export default function DashboardSidebar() {
   const role = user?.role || "donor";
   const displayName = user?.name || "BloodLink User";
 
+  // Role অনুযায়ী Dashboard URL
+  const dashboardURL =
+    role === "admin"
+      ? "/dashboard/admin"
+      : role === "volunteer"
+        ? "/dashboard/volunteer"
+        : "/dashboard";
+
   const commonLinks: MenuItem[] = [
     {
       title: "Overview",
-      url: "/dashboard",
+      url: dashboardURL,
       icon: LayoutDashboard,
     },
     {
