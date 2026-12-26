@@ -96,6 +96,7 @@ export default function DashboardSidebar() {
     },
   ];
 
+  // Volunteer Menu
   const volunteerLinks: MenuItem[] = [
     {
       title: "All Donation Requests",
@@ -104,6 +105,7 @@ export default function DashboardSidebar() {
     },
   ];
 
+  // Admin Menu
   const adminLinks: MenuItem[] = [
     {
       title: "All Users",
@@ -112,7 +114,7 @@ export default function DashboardSidebar() {
     },
     {
       title: "All Donation Requests",
-      url: "/dashboard/all-blood-donation-request",
+      url: "/dashboard/admin/all-blood-donation-request",
       icon: ClipboardList,
     },
   ];
