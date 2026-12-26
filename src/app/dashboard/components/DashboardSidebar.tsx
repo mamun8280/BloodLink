@@ -107,7 +107,7 @@ export default function DashboardSidebar() {
   const adminLinks: MenuItem[] = [
     {
       title: "All Users",
-      url: "/dashboard/all-users",
+      url: "/dashboard/admin/all-users",
       icon: Users,
     },
     {
