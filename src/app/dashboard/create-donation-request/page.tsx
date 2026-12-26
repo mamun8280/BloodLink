@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   Send,
   User,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -49,6 +51,7 @@ const bloodGroups = [
 
 type FormData = {
   recipientName: string;
+  recipientPhone: string;
   recipientDistrict: string;
   recipientUpazila: string;
   hospitalName: string;
@@ -84,6 +87,7 @@ type SessionUser = {
 
 const initialForm: FormData = {
   recipientName: "",
+  recipientPhone: "",
   recipientDistrict: "",
   recipientUpazila: "",
   hospitalName: "",
@@ -108,6 +112,11 @@ const normalizeLocation = (value: string) =>
 const getDistrictAliases = (district: string) => {
   const normalized = normalizeLocation(district);
   return districtAliases[normalized] || [normalized];
+};
+
+// Bangladesh mobile number validation
+const isValidBangladeshPhone = (phone: string) => {
+  return /^(?:\+8801|01)[3-9]\d{8}$/.test(phone);
 };
 
 export default function CreateDonationRequestPage() {
@@ -270,6 +279,15 @@ export default function CreateDonationRequestPage() {
       return;
     }
 
+    const recipientPhone = form.recipientPhone.trim();
+
+    if (!isValidBangladeshPhone(recipientPhone)) {
+      toast.error(
+        "Please enter a valid Bangladesh mobile number."
+      );
+      return;
+    }
+
     if (form.donationDate < today) {
       toast.error("Donation date cannot be in the past.");
       return;
@@ -300,6 +318,7 @@ export default function CreateDonationRequestPage() {
           body: JSON.stringify({
             ...form,
             recipientName: form.recipientName.trim(),
+            recipientPhone,
             recipientDistrict: form.recipientDistrict.trim(),
             recipientUpazila: form.recipientUpazila.trim(),
             hospitalName: form.hospitalName.trim(),
@@ -442,6 +461,7 @@ export default function CreateDonationRequestPage() {
             </h2>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              {/* Recipient Name */}
               <div className="sm:col-span-2">
                 <label className={labelClass}>
                   Recipient Name <span className="text-rose-400">*</span>
@@ -457,6 +477,38 @@ export default function CreateDonationRequestPage() {
                   placeholder="Enter recipient's full name"
                   className={inputClass}
                 />
+              </div>
+
+              {/* Recipient Phone Number */}
+              <div className="sm:col-span-2">
+                <label className={labelClass}>
+                  Recipient Phone Number{" "}
+                  <span className="text-rose-400">*</span>
+                </label>
+
+                <div className="relative">
+                  <Phone
+                    size={17}
+                    className="absolute left-4 top-6.5 text-rose-300"
+                  />
+
+                  <input
+                    required
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={14}
+                    value={form.recipientPhone}
+                    onChange={(e) =>
+                      handleChange("recipientPhone", e.target.value)
+                    }
+                    placeholder="Enter patient's phone number (e.g. 01712345678)"
+                    className={`${inputClass} pl-11`}
+                  />
+                </div>
+
+                <p className="mt-1 text-xs text-white/40">
+                  Example: 01712345678 or +8801712345678
+                </p>
               </div>
 
               {/* District */}
