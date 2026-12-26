@@ -22,5 +22,6 @@ export const {
   signIn,
   signUp,
   signOut,
+  getSession,
   useSession,
 } = authClient;

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -18,6 +19,8 @@ import {
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
+type UserRole = "admin" | "donor" | "volunteer";
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -37,10 +40,10 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
+      // Step 1: Login
       const { error: loginError } = await authClient.signIn.email({
         email: email.trim(),
         password,
-        callbackURL: "/dashboard",
       });
 
       if (loginError) {
@@ -48,9 +51,36 @@ export default function LoginPage() {
         return;
       }
 
+      // Step 2: Get authenticated session
+      const { data: sessionData, error: sessionError } =
+        await authClient.getSession();
+
+      if (sessionError || !sessionData?.user) {
+        toast.error("Unable to load your account. Please try again.");
+        return;
+      }
+
+      // Step 3: Get role from session
+      const role = (sessionData.user as { role?: UserRole }).role;
+
+      // Step 4: Role-based dashboard redirect
+      let dashboardURL = "/dashboard";
+
+      if (role === "admin") {
+        dashboardURL = "/dashboard/admin";
+      } else if (role === "volunteer") {
+        dashboardURL = "/dashboard/volunteer";
+      } else if (role === "donor") {
+        dashboardURL = "/dashboard";
+      } else {
+        toast.error("Your account role is invalid. Please contact support.");
+        await authClient.signOut();
+        return;
+      }
+
       toast.success("Login successful! Welcome to BloodLink.");
 
-      router.push("/dashboard");
+      router.replace(dashboardURL);
       router.refresh();
     } catch (error) {
       toast.error(

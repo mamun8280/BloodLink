@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Users,
   ClipboardList,
@@ -25,6 +26,7 @@ type DashboardStats = {
 };
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
 
   const [stats, setStats] = useState<DashboardStats>({
@@ -85,7 +87,6 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  // Initial API call without synchronous effect state updates
   useEffect(() => {
     let active = true;
 
@@ -142,6 +143,7 @@ export default function AdminDashboard() {
       {/* Welcome Section */}
       <section className="relative overflow-hidden rounded-3xl border border-rose-500/20 bg-linear-to-br from-[#3b101f] via-[#28101d] to-[#160c18] p-6 shadow-2xl shadow-red-950/20 sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-rose-500/15 blur-3xl" />
+
         <div className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-red-500/10 blur-3xl" />
 
         <div className="relative z-10 flex flex-col justify-between gap-8 md:flex-row md:items-center">
@@ -162,7 +164,7 @@ export default function AdminDashboard() {
 
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
-                href="/dashboard/all-users"
+                href="/dashboard/admin/all-users"
                 className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-rose-600 to-red-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5 hover:from-rose-500 hover:to-red-500"
               >
                 Manage Users
@@ -170,10 +172,10 @@ export default function AdminDashboard() {
               </Link>
 
               <Link
-                href="/dashboard/all-blood-donation-request"
+                href="/dashboard/admin/create-donation-request"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:border-rose-400/30 hover:bg-white/10"
               >
-                Donation Requests
+                Create Donation Request
                 <ArrowRight size={17} />
               </Link>
             </div>
@@ -197,6 +199,7 @@ export default function AdminDashboard() {
             <h2 className="text-xl font-bold text-white sm:text-2xl">
               Dashboard Overview
             </h2>
+
             <p className="mt-1 text-sm text-rose-100/50">
               A quick overview of BloodLink activities.
             </p>
@@ -237,10 +240,37 @@ export default function AdminDashboard() {
           {statCards.map((card) => {
             const Icon = card.icon;
 
+            const isDonationRequest =
+              card.title === "Donation Requests";
+
             return (
               <div
                 key={card.title}
-                className={`${glassCard} group p-6 transition duration-300 hover:-translate-y-1 hover:border-rose-400/25 hover:shadow-2xl hover:shadow-rose-950/20`}
+                onClick={() => {
+                  if (isDonationRequest) {
+                    router.push(
+                      "/dashboard/admin/create-donation-request"
+                    );
+                  }
+                }}
+                role={isDonationRequest ? "link" : undefined}
+                tabIndex={isDonationRequest ? 0 : undefined}
+                onKeyDown={(e) => {
+                  if (
+                    isDonationRequest &&
+                    (e.key === "Enter" || e.key === " ")
+                  ) {
+                    e.preventDefault();
+                    router.push(
+                      "/dashboard/admin/create-donation-request"
+                    );
+                  }
+                }}
+                className={`${glassCard} group p-6 transition duration-300 hover:-translate-y-1 hover:border-rose-400/25 hover:shadow-2xl hover:shadow-rose-950/20 ${
+                  isDonationRequest
+                    ? "cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                    : ""
+                }`}
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -277,6 +307,13 @@ export default function AdminDashboard() {
                 <p className="mt-4 text-xs text-rose-100/40">
                   {card.description}
                 </p>
+
+                {isDonationRequest && (
+                  <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-rose-400 opacity-0 transition group-hover:opacity-100">
+                    Create a new request
+                    <ArrowRight size={13} />
+                  </p>
+                )}
               </div>
             );
           })}
@@ -289,6 +326,7 @@ export default function AdminDashboard() {
           <h2 className="text-xl font-bold text-white sm:text-2xl">
             Quick Management
           </h2>
+
           <p className="mt-1 text-sm text-rose-100/50">
             Quickly access your administrative tasks.
           </p>
@@ -296,7 +334,7 @@ export default function AdminDashboard() {
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Link
-            href="/dashboard/all-users"
+            href="/dashboard/admin/all-users"
             className={`${glassCard} group flex items-center justify-between p-6 transition hover:-translate-y-1 hover:border-rose-400/30 hover:bg-rose-500/4`}
           >
             <div className="flex items-center gap-4">
@@ -308,6 +346,7 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white">
                   Manage All Users
                 </h3>
+
                 <p className="mt-1 text-sm text-rose-100/50">
                   View users and manage their roles and status.
                 </p>
@@ -321,7 +360,7 @@ export default function AdminDashboard() {
           </Link>
 
           <Link
-            href="/dashboard/all-blood-donation-request"
+            href="/dashboard/admin/all-blood-donation-request"
             className={`${glassCard} group flex items-center justify-between p-6 transition hover:-translate-y-1 hover:border-red-400/30 hover:bg-red-500/4`}
           >
             <div className="flex items-center gap-4">
@@ -333,6 +372,7 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white">
                   Manage Donation Requests
                 </h3>
+
                 <p className="mt-1 text-sm text-rose-100/50">
                   View, edit, delete, and update donation requests.
                 </p>
