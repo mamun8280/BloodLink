@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,8 +15,16 @@ import {
   ClipboardList,
   CheckCircle2,
   CircleAlert,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+
+type DonationStatus =
+  | "pending"
+  | "inprogress"
+  | "done"
+  | "canceled";
 
 type DonationRequest = {
   _id: string;
@@ -26,14 +34,26 @@ type DonationRequest = {
   bloodGroup: string;
   donationDate: string;
   donationTime: string;
-  status: "pending" | "inprogress" | "done" | "canceled";
+  status: DonationStatus;
   donorName?: string | null;
   donorEmail?: string | null;
+  createdAt?: string;
 };
 
 type UserRole = "donor" | "volunteer" | "admin";
 
-const statusStyles: Record<string, string> = {
+type DashboardStats = {
+  total: number;
+  pending: number;
+  inProgress: number;
+  completed: number;
+  canceled: number;
+};
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const statusStyles: Record<DonationStatus, string> = {
   pending: "border-amber-400/25 bg-amber-400/10 text-amber-300",
   inprogress: "border-blue-400/25 bg-blue-400/10 text-blue-300",
   done: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300",
@@ -42,6 +62,14 @@ const statusStyles: Record<string, string> = {
 
 const glassCard =
   "rounded-2xl border border-white/15 bg-white/[0.06] shadow-[0_15px_45px_rgba(0,0,0,0.16)] backdrop-blur-2xl";
+
+const initialStats: DashboardStats = {
+  total: 0,
+  pending: 0,
+  inProgress: 0,
+  completed: 0,
+  canceled: 0,
+};
 
 export default function DonorDashboard() {
   const router = useRouter();
@@ -59,7 +87,15 @@ export default function DonorDashboard() {
 
   const role = user?.role;
 
-  // Redirect Admin and Volunteer to their own dashboard.
+  const [stats, setStats] =
+    useState<DashboardStats>(initialStats);
+
+  const [requests, setRequests] = useState<DonationRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  // Redirect Admin and Volunteer to their own dashboards.
   useEffect(() => {
     if (sessionLoading) return;
 
@@ -70,25 +106,127 @@ export default function DonorDashboard() {
     }
   }, [role, sessionLoading, router]);
 
-  // Real backend data will be connected in the API integration step.
-  // No demo or fake donation requests are displayed.
-  const requests: DonationRequest[] = [];
+  // Fetch authenticated donor's dashboard information.
+  const fetchDashboard = useCallback(
+    async (showLoader = false) => {
+      try {
+        if (showLoader) {
+          setRefreshing(true);
+        }
 
-  const total = requests.length;
-  const pending = requests.filter((r) => r.status === "pending").length;
+        const tokenResult = await authClient.token();
+        const token = tokenResult.data?.token;
 
-  const inProgress = requests.filter(
-    (r) => r.status === "inprogress"
-  ).length;
+        if (!token) {
+          throw new Error("Authentication token not found. Please login again.");
+        }
 
-  const completed = requests.filter(
-    (r) => r.status === "done"
-  ).length;
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
 
-  const stats = [
+        // Fetch total count, status counts and latest 3 requests.
+        const endpoints = [
+          `${API_URL}/api/donation-requests/my?page=1&limit=3`,
+          `${API_URL}/api/donation-requests/my?status=pending&page=1&limit=1`,
+          `${API_URL}/api/donation-requests/my?status=inprogress&page=1&limit=1`,
+          `${API_URL}/api/donation-requests/my?status=done&page=1&limit=1`,
+          `${API_URL}/api/donation-requests/my?status=canceled&page=1&limit=1`,
+        ];
+
+        const responses = await Promise.all(
+          endpoints.map((url) =>
+            fetch(url, {
+              method: "GET",
+              headers,
+              cache: "no-store",
+            })
+          )
+        );
+
+        const results = await Promise.all(
+          responses.map(async (response) => {
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+              throw new Error(
+                result.message || "Failed to load donation requests."
+              );
+            }
+
+            return result;
+          })
+        );
+
+        const [allResult, pendingResult, inProgressResult, doneResult, canceledResult] =
+          results;
+
+        const latestRequests: DonationRequest[] = Array.isArray(
+          allResult.data
+        )
+          ? allResult.data
+          : [];
+
+        setRequests(latestRequests);
+
+        setStats({
+          total: Number(allResult.pagination?.total || 0),
+          pending: Number(pendingResult.pagination?.total || 0),
+          inProgress: Number(inProgressResult.pagination?.total || 0),
+          completed: Number(doneResult.pagination?.total || 0),
+          canceled: Number(canceledResult.pagination?.total || 0),
+        });
+
+        setError("");
+      } catch (err) {
+        console.error("Donor Dashboard Error:", err);
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load your dashboard information."
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    []
+  );
+
+  // Defer the initial request to avoid synchronous state updates in the effect.
+  useEffect(() => {
+    let active = true;
+
+    Promise.resolve().then(() => {
+      if (active) {
+        void fetchDashboard();
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchDashboard]);
+
+  const formatDate = (date: string) => {
+    if (!date) return "—";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "—";
+
+    return parsedDate.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const statCards = [
     {
       label: "Total Requests",
-      value: total,
+      value: stats.total,
       icon: ClipboardList,
       color: "text-rose-300",
       iconBg: "bg-rose-500/15",
@@ -96,7 +234,7 @@ export default function DonorDashboard() {
     },
     {
       label: "Pending",
-      value: pending,
+      value: stats.pending,
       icon: Clock3,
       color: "text-amber-300",
       iconBg: "bg-amber-500/15",
@@ -104,7 +242,7 @@ export default function DonorDashboard() {
     },
     {
       label: "In Progress",
-      value: inProgress,
+      value: stats.inProgress,
       icon: HeartPulse,
       color: "text-blue-300",
       iconBg: "bg-blue-500/15",
@@ -112,23 +250,21 @@ export default function DonorDashboard() {
     },
     {
       label: "Completed",
-      value: completed,
+      value: stats.completed,
       icon: CheckCircle2,
       color: "text-emerald-300",
       iconBg: "bg-emerald-500/15",
       glow: "group-hover:shadow-emerald-500/10",
     },
+    {
+      label: "Cancelled",
+      value: stats.canceled,
+      icon: CircleAlert,
+      color: "text-rose-300",
+      iconBg: "bg-rose-500/15",
+      glow: "group-hover:shadow-rose-500/10",
+    },
   ];
-
-  const formatDate = (date: string) => {
-    if (!date) return "—";
-
-    return new Date(date).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
 
   if (
     sessionLoading ||
@@ -238,13 +374,55 @@ export default function DonorDashboard() {
             </p>
           </div>
 
-          <span className="text-xs text-white/35">
-            Donation statistics
-          </span>
+          <button
+            type="button"
+            onClick={() => void fetchDashboard(true)}
+            disabled={refreshing || loading}
+            className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-xl border border-white/15 bg-white/6 px-4 text-xs font-semibold text-white/70 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
+          >
+            <RefreshCw
+              className={`size-3.5 ${
+                refreshing ? "animate-spin" : ""
+              }`}
+            />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => {
+        {error && (
+          <div className="mb-5 flex flex-col gap-3 rounded-xl border border-rose-400/20 bg-rose-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-rose-300" />
+
+              <div>
+                <p className="text-sm font-semibold text-rose-200">
+                  Unable to load dashboard data
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-rose-200/65">
+                  {error}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void fetchDashboard(true)}
+              disabled={refreshing}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-rose-300/20 bg-rose-500/10 px-3 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50 sm:self-center"
+            >
+              <RefreshCw
+                className={`size-3.5 ${
+                  refreshing ? "animate-spin" : ""
+                }`}
+              />
+              Try Again
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          {statCards.map((stat) => {
             const Icon = stat.icon;
 
             return (
@@ -261,7 +439,7 @@ export default function DonorDashboard() {
                     </p>
 
                     <p className="mt-3 text-4xl font-black tabular-nums text-white">
-                      {stat.value}
+                      {loading ? "—" : stat.value.toLocaleString()}
                     </p>
                   </div>
 
@@ -282,7 +460,7 @@ export default function DonorDashboard() {
       </section>
 
       {/* Recent requests */}
-      {requests.length > 0 && (
+      {!loading && requests.length > 0 && (
         <section className={`${glassCard} overflow-hidden`}>
           <div className="flex flex-col justify-between gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:px-6 sm:py-6">
             <div>
@@ -322,7 +500,7 @@ export default function DonorDashboard() {
               </thead>
 
               <tbody>
-                {requests.slice(0, 3).map((request) => (
+                {requests.map((request) => (
                   <tr
                     key={request._id}
                     className="border-b border-white/6 transition hover:bg-white/[0.035] last:border-0"
@@ -378,7 +556,7 @@ export default function DonorDashboard() {
 
           {/* Mobile cards */}
           <div className="space-y-3 p-4 md:hidden">
-            {requests.slice(0, 3).map((request) => (
+            {requests.map((request) => (
               <div
                 key={request._id}
                 className="rounded-2xl border border-white/10 bg-white/4 p-4 backdrop-blur-xl"
@@ -432,6 +610,32 @@ export default function DonorDashboard() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Empty state */}
+      {!loading && !error && requests.length === 0 && (
+        <section className={`${glassCard} p-8 text-center sm:p-10`}>
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/10">
+            <Droplets className="size-8 text-rose-300" />
+          </div>
+
+          <h2 className="mt-5 text-lg font-bold text-white">
+            No Donation Requests Yet
+          </h2>
+
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/45">
+            You have not created any donation requests yet. Create your
+            first request to get started.
+          </p>
+
+          <Link
+            href="/dashboard/create-donation-request"
+            className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-5 text-sm font-bold text-white transition hover:opacity-90"
+          >
+            <Plus className="size-4" />
+            Create Donation Request
+          </Link>
         </section>
       )}
 

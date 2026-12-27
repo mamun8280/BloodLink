@@ -24,6 +24,7 @@ const API_URL =
 type DashboardStats = {
   totalDonors: number;
   totalDonationRequests: number;
+  totalFunding: number;
 };
 
 export default function VolunteerDashboard() {
@@ -33,15 +34,17 @@ export default function VolunteerDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalDonors: 0,
     totalDonationRequests: 0,
+    totalFunding: 0,
   });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (showLoader = false) => {
     try {
-      setLoading(true);
-      setError("");
+      if (showLoader) {
+        setLoading(true);
+      }
 
       const tokenResult = await authClient.token();
       const token = tokenResult.data?.token;
@@ -52,36 +55,58 @@ export default function VolunteerDashboard() {
         );
       }
 
-      const response = await fetch(
-        `${API_URL}/api/volunteer/dashboard/stats`,
-        {
+      const [dashboardResponse, fundingResponse] = await Promise.all([
+        fetch(`${API_URL}/api/volunteer/dashboard/stats`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           cache: "no-store",
-        }
-      );
+        }),
 
-      const result = await response.json();
+        fetch(`${API_URL}/api/funding/summary`, {
+          method: "GET",
+          cache: "no-store",
+        }),
+      ]);
 
-      if (!response.ok || !result.success) {
+      const [dashboardResult, fundingResult] = await Promise.all([
+        dashboardResponse.json(),
+        fundingResponse.json(),
+      ]);
+
+      if (!dashboardResponse.ok || !dashboardResult.success) {
         throw new Error(
-          result.message || "Failed to load dashboard statistics."
+          dashboardResult.message ||
+            "Failed to load volunteer dashboard statistics."
+        );
+      }
+
+      if (!fundingResponse.ok || !fundingResult.success) {
+        throw new Error(
+          fundingResult.message || "Failed to load total funding."
         );
       }
 
       setStats({
-        totalDonors: result.data?.totalDonors ?? 0,
-        totalDonationRequests:
-          result.data?.totalDonationRequests ?? 0,
+        totalDonors: Number(
+          dashboardResult.data?.totalDonors ?? 0
+        ),
+        totalDonationRequests: Number(
+          dashboardResult.data?.totalDonationRequests ?? 0
+        ),
+        totalFunding: Number(
+          fundingResult.data?.totalFunding ?? 0
+        ),
       });
+
+      setError("");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong."
+          : "Something went wrong while loading dashboard."
       );
     } finally {
       setLoading(false);
@@ -103,7 +128,7 @@ export default function VolunteerDashboard() {
   }, [fetchStats]);
 
   const handleRefresh = () => {
-    void fetchStats();
+    void fetchStats(true);
   };
 
   const volunteerName = session?.user?.name || "Volunteer";
@@ -135,8 +160,8 @@ export default function VolunteerDashboard() {
     },
     {
       title: "Total Funding",
-      value: "Coming Soon",
-      description: "Funding system will be added later",
+      value: stats.totalFunding,
+      description: "Total successful contributions to BloodLink",
       icon: Wallet,
       iconBg: "bg-amber-500/15",
       iconColor: "text-amber-400",
@@ -282,19 +307,15 @@ export default function VolunteerDashboard() {
                     </p>
 
                     <div className="mt-4">
-                      {loading && card.title !== "Total Funding" ? (
+                      {loading ? (
                         <Loader2 className="h-7 w-7 animate-spin text-rose-400" />
+                      ) : card.title === "Total Funding" ? (
+                        <h3 className="text-2xl font-bold text-white sm:text-3xl">
+                          ৳{card.value.toLocaleString("en-BD")}
+                        </h3>
                       ) : (
-                        <h3
-                          className={`font-bold text-white ${
-                            card.title === "Total Funding"
-                              ? "text-xl"
-                              : "text-3xl"
-                          }`}
-                        >
-                          {card.value === "Coming Soon"
-                            ? card.value
-                            : Number(card.value).toLocaleString()}
+                        <h3 className="text-3xl font-bold text-white">
+                          {card.value.toLocaleString("en-BD")}
                         </h3>
                       )}
                     </div>
