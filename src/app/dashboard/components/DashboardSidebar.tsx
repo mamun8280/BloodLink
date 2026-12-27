@@ -72,6 +72,7 @@ export default function DashboardSidebar() {
         ? "/dashboard/volunteer"
         : "/dashboard";
 
+  // Common links
   const commonLinks: MenuItem[] = [
     {
       title: "Overview",
@@ -85,6 +86,7 @@ export default function DashboardSidebar() {
     },
   ];
 
+  // Donor links
   const donorLinks: MenuItem[] = [
     {
       title: "My Donation Requests",
@@ -98,14 +100,16 @@ export default function DashboardSidebar() {
     },
   ];
 
+  // Volunteer links
   const volunteerLinks: MenuItem[] = [
     {
       title: "All Donation Requests",
-      url: "/dashboard/all-blood-donation-request",
+      url: "/dashboard/volunteer/all-blood-donation-request",
       icon: ClipboardList,
     },
   ];
 
+  // Admin links
   const adminLinks: MenuItem[] = [
     {
       title: "All Users",
@@ -159,6 +163,7 @@ export default function DashboardSidebar() {
     }
   };
 
+  // Active route
   const isActive = (url: string) => {
     if (url === "/dashboard") {
       return pathname === "/dashboard";
@@ -308,6 +313,7 @@ export default function DashboardSidebar() {
           </SidebarMenu>
         </SidebarGroup>
 
+        {/* Other */}
         <SidebarGroup className="min-w-0 overflow-hidden px-0">
           <SidebarGroupLabel className="mb-2 min-w-0 px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-white/30 group-data-[collapsible=icon]:hidden">
             Other
