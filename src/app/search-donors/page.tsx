@@ -237,7 +237,7 @@ function SearchDonorsContent() {
     <main className="min-h-screen bg-[#160910] pb-20 text-white">
 
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#32101f] via-[#200d18] to-[#160910] px-4 pb-14 pt-32 sm:pt-36">
+      <section className="relative overflow-hidden border-b border-white/10 bg-linear-to-br from-[#32101f] via-[#200d18] to-[#160910] px-4 pb-14 pt-32 sm:pt-36">
         <div className="pointer-events-none absolute -left-28 top-10 h-72 w-72 rounded-full bg-rose-600/15 blur-[100px]" />
         <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-red-500/10 blur-[100px]" />
 
@@ -250,7 +250,7 @@ function SearchDonorsContent() {
 
             <h1 className="text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
               Find a Donor,
-              <span className="mt-2 block bg-gradient-to-r from-rose-400 to-red-500 bg-clip-text text-transparent">
+              <span className="mt-2 block bg-linear-to-r from-rose-400 to-red-500 bg-clip-text text-transparent">
                 Save a Life
               </span>
             </h1>
@@ -385,7 +385,7 @@ function SearchDonorsContent() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-6 text-sm font-semibold text-white shadow-lg shadow-rose-950/30 transition hover:from-rose-500 hover:to-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-rose-600 to-red-600 px-6 text-sm font-semibold text-white shadow-lg shadow-rose-950/30 transition hover:from-rose-500 hover:to-red-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Search size={18} />
               Search Donors
@@ -431,7 +431,7 @@ function SearchDonorsContent() {
 
         {/* LOADING */}
         {loading && (
-          <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
+          <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/3">
             <Loader2 size={38} className="animate-spin text-rose-500" />
             <p className="mt-4 text-sm text-gray-400">
               Searching for blood donors...
@@ -464,7 +464,7 @@ function SearchDonorsContent() {
 
         {/* EMPTY STATE */}
         {!loading && !error && donors.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-16 text-center">
+          <div className="rounded-2xl border border-white/10 bg-white/3 px-5 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/10 text-rose-400">
               <Droplet size={30} />
             </div>
@@ -492,7 +492,7 @@ function SearchDonorsContent() {
               {donors.map((donor) => (
                 <article
                   key={donor._id}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#291522] to-[#1b1018] p-5 transition duration-300 hover:-translate-y-1 hover:border-rose-500/30 hover:shadow-xl hover:shadow-rose-950/20"
+                  className="group overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-[#291522] to-[#1b1018] p-5 transition duration-300 hover:-translate-y-1 hover:border-rose-500/30 hover:shadow-xl hover:shadow-rose-950/20"
                 >
                   <div className="flex items-center gap-4">
                     <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-rose-400/20 bg-rose-500/10">
@@ -559,7 +559,7 @@ function SearchDonorsContent() {
                   {donor.phone ? (
                     <a
                       href={`tel:${donor.phone}`}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-sm font-semibold text-white transition hover:from-rose-500 hover:to-red-500"
+                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-rose-600 to-red-600 text-sm font-semibold text-white transition hover:from-rose-500 hover:to-red-500"
                     >
                       <Phone size={16} />
                       Call Donor
@@ -580,7 +580,7 @@ function SearchDonorsContent() {
 
             {/* PAGINATION */}
             {pagination.totalPages > 1 && (
-              <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row">
+              <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/3 p-5 sm:flex-row">
                 <p className="text-sm text-gray-400">
                   Page{" "}
                   <span className="font-semibold text-white">
@@ -631,7 +631,7 @@ function SearchDonorsContent() {
 
       {/* SAFETY NOTE */}
       <section className="mx-auto mt-14 max-w-7xl px-4">
-        <div className="flex flex-col gap-3 rounded-2xl border border-rose-400/15 bg-rose-500/[0.05] p-5 sm:flex-row sm:items-start">
+        <div className="flex flex-col gap-3 rounded-2xl border border-rose-400/15 bg-rose-500/5 p-5 sm:flex-row sm:items-start">
           <Heart
             size={20}
             className="shrink-0 fill-rose-500/20 text-rose-400"

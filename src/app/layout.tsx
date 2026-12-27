@@ -6,6 +6,7 @@ import "./globals.css";
 
 import AppShell from "./components/shared/AppShell";
 import Chatbot from "./components/shared/Chatbot";
+import Footer from "./components/Footer";
 import { Toaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
@@ -40,7 +41,10 @@ export default function RootLayout({
             <div className="min-h-screen bg-[#160910]" />
           }
         >
-          <AppShell>{children}</AppShell>
+          <AppShell>
+            {children}
+            <Footer />
+          </AppShell>
         </Suspense>
 
         <Chatbot />

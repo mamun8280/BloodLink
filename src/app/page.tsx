@@ -21,7 +21,7 @@ import {
   Quote,
   AlertCircle,
   BookOpen,
-  MessageCircle,
+ 
   HandHeart,
   HelpCircle,
   Plus,
@@ -457,7 +457,7 @@ export default function HomePage() {
               >
                 <Link
                   href={`/search-donors?bloodGroup=${encodeURIComponent(group)}`}
-                  className="group flex flex-col items-center rounded-2xl border border-white/10 bg-white/4 p-6 transition-all duration-300 hover:border-red-400/40 hover:bg-white/[0.08] md:p-8"
+                  className="group flex flex-col items-center rounded-2xl border border-white/10 bg-white/4 p-6 transition-all duration-300 hover:border-red-400/40 hover:bg-white/8 md:p-8"
                 >
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10 text-red-400 transition-colors group-hover:bg-red-500 group-hover:text-white">
                     <Droplets size={28} />
