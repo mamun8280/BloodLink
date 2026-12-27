@@ -322,15 +322,25 @@ export default function DashboardSidebar() {
           <SidebarMenu className="min-w-0 gap-1.5 overflow-hidden">
             <SidebarMenuItem className="min-w-0 overflow-hidden">
               <SidebarMenuButton
-                isActive={isActive("/funding")}
-                tooltip="Funding"
-                onClick={() => navigateTo("/funding")}
+                isActive={isActive("/dashboard/funding")}
+                tooltip={
+                  role === "admin"
+                    ? "Funding Management"
+                    : role === "volunteer"
+                      ? "Total Funding"
+                      : "Funding"
+                }
+                onClick={() => navigateTo("/dashboard/funding")}
                 className={menuButtonClass}
               >
                 <Wallet className="size-4.5 shrink-0" />
 
                 <span className="min-w-0 truncate leading-normal group-data-[collapsible=icon]:hidden">
-                  Funding
+                  {role === "admin"
+                    ? "Funding Management"
+                    : role === "volunteer"
+                      ? "Total Funding"
+                      : "Funding"}
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
