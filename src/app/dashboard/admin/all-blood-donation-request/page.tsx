@@ -35,7 +35,7 @@ import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-type DonationStatus = "pending" | "in-progress" | "done" | "canceled";
+type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
 
 type DonationRequest = {
   _id: string;
@@ -55,6 +55,7 @@ type DonationRequest = {
   contactNumber?: string;
   phone?: string;
   message?: string;
+  requestMessage?: string;
   status?: DonationStatus;
   createdAt?: string;
   email?: string;
@@ -115,7 +116,7 @@ const emptyForm: EditForm = {
 
 const statusOptions: DonationStatus[] = [
   "pending",
-  "in-progress",
+  "inprogress",
   "done",
   "canceled",
 ];
@@ -123,6 +124,19 @@ const statusOptions: DonationStatus[] = [
 const bloodGroups = [
   "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
 ];
+
+// Normalize status values received from backend.
+// The backend API uses "inprogress".
+function normalizeStatus(status?: string): DonationStatus {
+  if (status === "in-progress" || status === "inprogress") {
+    return "inprogress";
+  }
+
+  if (status === "done") return "done";
+  if (status === "canceled" || status === "cancelled") return "canceled";
+
+  return "pending";
+}
 
 async function getToken() {
   const tokenResult = await authClient.token();
@@ -152,22 +166,29 @@ function getErrorMessage(data: Record<string, unknown>) {
 }
 
 function getStatusLabel(status?: string) {
-  if (!status) return "Pending";
+  const normalized = normalizeStatus(status);
 
-  return status
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  const labels: Record<DonationStatus, string> = {
+    pending: "Pending",
+    inprogress: "In Progress",
+    done: "Done",
+    canceled: "Cancelled",
+  };
+
+  return labels[normalized];
 }
 
 function getStatusClass(status?: string) {
-  switch (status) {
+  switch (normalizeStatus(status)) {
     case "done":
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
-    case "in-progress":
+
+    case "inprogress":
       return "border-blue-500/30 bg-blue-500/10 text-blue-400";
+
     case "canceled":
       return "border-gray-500/30 bg-gray-500/10 text-gray-400";
+
     default:
       return "border-amber-500/30 bg-amber-500/10 text-amber-400";
   }
@@ -243,41 +264,40 @@ function getEditForm(request: DonationRequest): EditForm {
     hospitalName: request.hospitalName || "",
     fullAddress: request.fullAddress || "",
     contactNumber: request.contactNumber || request.phone || "",
-    message: request.message || "",
+    message: request.message || request.requestMessage || "",
   };
 }
 
 function extractRequests(result: Record<string, unknown>): DonationRequest[] {
   const data = result.data;
 
-  if (Array.isArray(data)) return data as DonationRequest[];
+  let requests: DonationRequest[] = [];
 
-  const nested =
-    data && typeof data === "object"
-      ? (data as Record<string, unknown>)
-      : result;
+  if (Array.isArray(data)) {
+    requests = data as DonationRequest[];
+  } else {
+    const nested =
+      data && typeof data === "object"
+        ? (data as Record<string, unknown>)
+        : result;
 
-  if (Array.isArray(nested.requests)) {
-    return nested.requests as DonationRequest[];
+    if (Array.isArray(nested.requests)) {
+      requests = nested.requests as DonationRequest[];
+    } else if (Array.isArray(nested.donationRequests)) {
+      requests = nested.donationRequests as DonationRequest[];
+    } else if (Array.isArray(nested.data)) {
+      requests = nested.data as DonationRequest[];
+    } else if (Array.isArray(result.requests)) {
+      requests = result.requests as DonationRequest[];
+    } else if (Array.isArray(result.donationRequests)) {
+      requests = result.donationRequests as DonationRequest[];
+    }
   }
 
-  if (Array.isArray(nested.donationRequests)) {
-    return nested.donationRequests as DonationRequest[];
-  }
-
-  if (Array.isArray(nested.data)) {
-    return nested.data as DonationRequest[];
-  }
-
-  if (Array.isArray(result.requests)) {
-    return result.requests as DonationRequest[];
-  }
-
-  if (Array.isArray(result.donationRequests)) {
-    return result.donationRequests as DonationRequest[];
-  }
-
-  return [];
+  return requests.map((request) => ({
+    ...request,
+    status: normalizeStatus(request.status),
+  }));
 }
 
 function extractPagination(
@@ -372,7 +392,8 @@ export default function AdminAllBloodDonationRequestPage() {
           : requestList.length;
 
         const limit =
-          Number.isFinite(paginationData.limit) && Number(paginationData.limit) > 0
+          Number.isFinite(paginationData.limit) &&
+          Number(paginationData.limit) > 0
             ? Number(paginationData.limit)
             : pagination.limit;
 
@@ -387,7 +408,8 @@ export default function AdminAllBloodDonationRequestPage() {
         setPagination({
           total,
           page:
-            Number.isFinite(paginationData.page) && Number(paginationData.page) > 0
+            Number.isFinite(paginationData.page) &&
+            Number(paginationData.page) > 0
               ? Number(paginationData.page)
               : page,
           limit,
@@ -420,7 +442,7 @@ export default function AdminAllBloodDonationRequestPage() {
     request: DonationRequest,
     newStatus: DonationStatus
   ) => {
-    if (!request._id || request.status === newStatus) return;
+    if (!request._id || normalizeStatus(request.status) === newStatus) return;
 
     try {
       setUpdatingStatus(request._id);
@@ -550,7 +572,9 @@ export default function AdminAllBloodDonationRequestPage() {
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to delete donation request."
+        error instanceof Error
+          ? error.message
+          : "Failed to delete donation request."
       );
     } finally {
       setDeleting(false);
@@ -762,7 +786,7 @@ export default function AdminAllBloodDonationRequestPage() {
 
                       <td className="px-5 py-4">
                         <select
-                          value={request.status || "pending"}
+                          value={normalizeStatus(request.status)}
                           disabled={updatingStatus === request._id}
                           onChange={(event) =>
                             handleStatusChange(
@@ -867,7 +891,7 @@ export default function AdminAllBloodDonationRequestPage() {
                     </span>
 
                     <select
-                      value={request.status || "pending"}
+                      value={normalizeStatus(request.status)}
                       disabled={updatingStatus === request._id}
                       onChange={(event) =>
                         handleStatusChange(
@@ -960,7 +984,6 @@ export default function AdminAllBloodDonationRequestPage() {
           }}
         >
           <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-rose-500/20 bg-[#160e17] shadow-2xl shadow-black/50">
-            {/* Modal Header */}
             <div className="sticky top-0 z-10 border-b border-white/10 bg-[#1b101c]/95 px-5 py-5 backdrop-blur-xl sm:px-7">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -1013,7 +1036,6 @@ export default function AdminAllBloodDonationRequestPage() {
               </div>
             </div>
 
-            {/* Modal Information */}
             <div className="space-y-6 p-5 sm:p-7">
               {/* Recipient Information */}
               <div>
@@ -1083,7 +1105,9 @@ export default function AdminAllBloodDonationRequestPage() {
                       icon={<AlertCircle size={16} />}
                       label="Additional Message"
                       value={
-                        selectedRequest.message || "No additional message"
+                        selectedRequest.message ||
+                        selectedRequest.requestMessage ||
+                        "No additional message"
                       }
                     />
                   </div>

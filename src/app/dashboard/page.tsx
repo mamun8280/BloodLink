@@ -1,7 +1,9 @@
 
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CalendarDays,
@@ -29,6 +31,8 @@ type DonationRequest = {
   donorEmail?: string | null;
 };
 
+type UserRole = "donor" | "volunteer" | "admin";
+
 const statusStyles: Record<string, string> = {
   pending: "border-amber-400/25 bg-amber-400/10 text-amber-300",
   inprogress: "border-blue-400/25 bg-blue-400/10 text-blue-300",
@@ -40,6 +44,8 @@ const glassCard =
   "rounded-2xl border border-white/15 bg-white/[0.06] shadow-[0_15px_45px_rgba(0,0,0,0.16)] backdrop-blur-2xl";
 
 export default function DonorDashboard() {
+  const router = useRouter();
+
   const { data: session, isPending: sessionLoading } =
     authClient.useSession();
 
@@ -47,8 +53,22 @@ export default function DonorDashboard() {
     | {
         name?: string;
         email?: string;
+        role?: UserRole;
       }
     | undefined;
+
+  const role = user?.role;
+
+  // Redirect Admin and Volunteer to their own dashboard.
+  useEffect(() => {
+    if (sessionLoading) return;
+
+    if (role === "admin") {
+      router.replace("/dashboard/admin");
+    } else if (role === "volunteer") {
+      router.replace("/dashboard/volunteer");
+    }
+  }, [role, sessionLoading, router]);
 
   // Real backend data will be connected in the API integration step.
   // No demo or fake donation requests are displayed.
@@ -56,10 +76,14 @@ export default function DonorDashboard() {
 
   const total = requests.length;
   const pending = requests.filter((r) => r.status === "pending").length;
+
   const inProgress = requests.filter(
     (r) => r.status === "inprogress"
   ).length;
-  const completed = requests.filter((r) => r.status === "done").length;
+
+  const completed = requests.filter(
+    (r) => r.status === "done"
+  ).length;
 
   const stats = [
     {
@@ -106,13 +130,20 @@ export default function DonorDashboard() {
     });
   };
 
-  if (sessionLoading) {
+  if (
+    sessionLoading ||
+    role === "admin" ||
+    role === "volunteer"
+  ) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto size-10 animate-spin rounded-full border-2 border-rose-500/20 border-t-rose-400" />
+
           <p className="mt-4 text-sm text-white/45">
-            Loading your dashboard...
+            {sessionLoading
+              ? "Loading your dashboard..."
+              : "Redirecting to your dashboard..."}
           </p>
         </div>
       </div>
@@ -123,10 +154,12 @@ export default function DonorDashboard() {
     <div className="relative space-y-8 pb-10">
       {/* Welcome section */}
       <section className="relative isolate overflow-hidden rounded-[28px] border border-white/20 bg-white/[0.07] p-6 shadow-[0_25px_80px_rgba(0,0,0,0.25)] backdrop-blur-3xl sm:p-9">
-        {/* Glass highlights */}
         <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-white/70 to-transparent" />
+
         <div className="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-red-500/20 blur-[100px]" />
+
         <div className="pointer-events-none absolute -bottom-28 right-1/3 -z-10 size-72 rounded-full bg-rose-600/15 blur-[110px]" />
+
         <div className="pointer-events-none absolute -left-20 bottom-0 -z-10 size-52 rounded-full bg-pink-500/10 blur-[90px]" />
 
         <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
@@ -177,7 +210,9 @@ export default function DonorDashboard() {
             <div className="relative flex size-36 items-center justify-center rounded-full border border-rose-300/20 bg-linear-to-br from-red-500/15 to-rose-500/5 shadow-[0_0_70px_rgba(225,29,72,0.12)] backdrop-blur-2xl lg:size-44">
               <div className="absolute inset-3 rounded-full border border-white/10" />
               <div className="absolute inset-6 rounded-full border border-rose-300/10" />
+
               <Droplets className="size-16 fill-rose-500/20 text-rose-300 lg:size-20" />
+
               <span className="absolute -right-2 top-5 flex size-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 shadow-lg backdrop-blur-xl">
                 <HeartPulse className="size-4 text-red-300" />
               </span>
@@ -193,13 +228,16 @@ export default function DonorDashboard() {
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-rose-400">
               Your activity
             </p>
+
             <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">
               Dashboard Overview
             </h2>
+
             <p className="mt-1 text-sm text-white/45">
               Your donation activity at a glance.
             </p>
           </div>
+
           <span className="text-xs text-white/35">
             Donation statistics
           </span>
@@ -221,6 +259,7 @@ export default function DonorDashboard() {
                     <p className="text-sm font-medium text-white/50">
                       {stat.label}
                     </p>
+
                     <p className="mt-3 text-4xl font-black tabular-nums text-white">
                       {stat.value}
                     </p>
@@ -242,7 +281,7 @@ export default function DonorDashboard() {
         </div>
       </section>
 
-      {/* Recent requests: show only when real requests exist */}
+      {/* Recent requests */}
       {requests.length > 0 && (
         <section className={`${glassCard} overflow-hidden`}>
           <div className="flex flex-col justify-between gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:px-6 sm:py-6">
@@ -250,9 +289,11 @@ export default function DonorDashboard() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-rose-400">
                 Your activity
               </p>
+
               <h2 className="mt-2 text-xl font-bold text-white">
                 Recent Donation Requests
               </h2>
+
               <p className="mt-1 text-sm text-white/45">
                 Your latest three donation requests.
               </p>
@@ -315,6 +356,7 @@ export default function DonorDashboard() {
                         <CalendarDays className="size-3.5 text-rose-400" />
                         {formatDate(request.donationDate)}
                       </div>
+
                       <div className="mt-2 flex items-center gap-2 text-xs text-white/40">
                         <Clock3 className="size-3.5" />
                         {request.donationTime || "—"}
@@ -346,6 +388,7 @@ export default function DonorDashboard() {
                     <h3 className="truncate font-semibold text-white">
                       {request.recipientName}
                     </h3>
+
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-white/45">
                       <MapPin className="size-3.5 shrink-0 text-rose-400" />
                       {request.recipientUpazila},{" "}
@@ -364,6 +407,7 @@ export default function DonorDashboard() {
                       <CalendarDays className="size-3.5 text-rose-400" />
                       {formatDate(request.donationDate)}
                     </p>
+
                     <p className="flex items-center gap-1.5">
                       <Clock3 className="size-3.5" />
                       {request.donationTime || "—"}

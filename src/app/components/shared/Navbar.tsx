@@ -24,6 +24,7 @@ type User = {
   name: string;
   email: string;
   image?: string | null;
+  role?: "donor" | "volunteer" | "admin";
 };
 
 function UserAvatar({
@@ -60,6 +61,7 @@ export default function Navbar() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+
   const pathname = usePathname();
   const router = useRouter();
 
@@ -67,8 +69,15 @@ export default function Navbar() {
 
   const user = session?.user as User | undefined;
 
-  // Dashboard pages will not show public Navbar.
   const isDashboard = pathname.startsWith("/dashboard");
+
+  // Redirect users to their own dashboard.
+  const dashboardURL =
+    user?.role === "admin"
+      ? "/dashboard/admin"
+      : user?.role === "volunteer"
+        ? "/dashboard/volunteer"
+        : "/dashboard";
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -107,15 +116,22 @@ export default function Navbar() {
     setLoggingOut(true);
 
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        throw new Error("Logout failed");
+      }
 
       closeMenus();
+
       toast.success("Logged out successfully!");
-      router.push("/login");
+
+      router.replace("/login");
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("Navbar logout error:", error);
+
       toast.error("Logout failed. Please try again.");
-    } finally {
       setLoggingOut(false);
     }
   };
@@ -196,7 +212,7 @@ export default function Navbar() {
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
+                onClick={() => setDropdownOpen((prev) => !prev)}
                 aria-expanded={dropdownOpen}
                 className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 p-1.5 pr-3 text-white shadow-sm backdrop-blur-xl transition-all duration-300 hover:border-white/40 hover:bg-white/20"
               >
@@ -215,7 +231,7 @@ export default function Navbar() {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/90 p-2 shadow-xl backdrop-blur-2xl">
+                <div className="absolute right-0 top-14 z-60 w-64 origin-top-right rounded-2xl border border-white/20 bg-slate-950/95 p-2 shadow-xl backdrop-blur-2xl">
                   <div className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-3">
                     <UserAvatar user={user} size={42} />
 
@@ -232,7 +248,7 @@ export default function Navbar() {
                   <div className="my-2 h-px bg-white/10" />
 
                   <Link
-                    href="/dashboard"
+                    href={dashboardURL}
                     onClick={closeMenus}
                     className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10 hover:text-white"
                   >
@@ -244,7 +260,7 @@ export default function Navbar() {
                     type="button"
                     disabled={loggingOut}
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                    className="relative z-10 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <LogOut size={18} />
                     {loggingOut ? "Logging out..." : "Logout"}
@@ -258,7 +274,7 @@ export default function Navbar() {
         {/* Mobile Menu Button */}
         <button
           type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
+          onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
           aria-expanded={mobileOpen}
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-sm backdrop-blur-xl transition hover:bg-white/20 lg:hidden"
@@ -269,7 +285,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation */}
       {mobileOpen && (
-        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/20 bg-slate-950/90 p-3 shadow-xl backdrop-blur-2xl lg:hidden">
+        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/20 bg-slate-950/95 p-3 shadow-xl backdrop-blur-2xl lg:hidden">
           <div className="flex flex-col gap-1">
             <Link
               href="/search-donors"
@@ -317,7 +333,7 @@ export default function Navbar() {
                 </div>
 
                 <Link
-                  href="/dashboard"
+                  href={dashboardURL}
                   onClick={closeMenus}
                   className={navLinkClass}
                 >
@@ -329,7 +345,7 @@ export default function Navbar() {
                   type="button"
                   disabled={loggingOut}
                   onClick={handleLogout}
-                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                  className="relative z-10 flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <LogOut size={18} />
                   {loggingOut ? "Logging out..." : "Logout"}

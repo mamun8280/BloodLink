@@ -44,6 +44,7 @@ type MenuItem = {
 export default function DashboardSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+
   const { setOpenMobile } = useSidebar();
 
   const { data: session, isPending } = authClient.useSession();
@@ -59,10 +60,11 @@ export default function DashboardSidebar() {
       }
     | undefined;
 
-  const role = user?.role || "donor";
+  const role: UserRole = user?.role || "donor";
+
   const displayName = user?.name || "BloodLink User";
 
-  // Role অনুযায়ী Dashboard URL
+  // Role-based Dashboard URL
   const dashboardURL =
     role === "admin"
       ? "/dashboard/admin"
@@ -96,7 +98,6 @@ export default function DashboardSidebar() {
     },
   ];
 
-  // Volunteer Menu
   const volunteerLinks: MenuItem[] = [
     {
       title: "All Donation Requests",
@@ -105,7 +106,6 @@ export default function DashboardSidebar() {
     },
   ];
 
-  // Admin Menu
   const adminLinks: MenuItem[] = [
     {
       title: "All Users",
@@ -131,21 +131,30 @@ export default function DashboardSidebar() {
     router.push(url);
   };
 
+  // Logout
   const handleLogout = async () => {
     if (isLoggingOut) return;
 
     setIsLoggingOut(true);
 
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        throw new Error("Logout failed");
+      }
+
+      setOpenMobile(false);
 
       toast.success("Logged out successfully");
 
-      setOpenMobile(false);
       router.replace("/login");
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("Sidebar logout error:", error);
+
       toast.error("Logout failed. Please try again.");
+
       setIsLoggingOut(false);
     }
   };
@@ -158,7 +167,6 @@ export default function DashboardSidebar() {
     return pathname === url || pathname.startsWith(`${url}/`);
   };
 
-  // Navigation button styling
   const menuButtonClass = [
     "relative flex h-11 min-h-11 w-full min-w-0",
     "items-center justify-start gap-3",
@@ -326,7 +334,7 @@ export default function DashboardSidebar() {
 
       {/* Footer */}
       <SidebarFooter className="min-w-0 overflow-hidden border-t border-white/10 p-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
-        <div className="min-w-0 w-full overflow-hidden rounded-2xl border border-white/15 bg-white/6 p-3 backdrop-blur-2xl group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1.5">
+        <div className="relative z-10 min-w-0 w-full overflow-hidden rounded-2xl border border-white/15 bg-white/6 p-3 backdrop-blur-2xl group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1.5">
           <div className="mb-3 flex min-w-0 items-center gap-2 overflow-hidden group-data-[collapsible=icon]:mb-0 group-data-[collapsible=icon]:justify-center">
             <Heart className="size-4 shrink-0 fill-red-400/20 text-red-400" />
 
@@ -344,7 +352,8 @@ export default function DashboardSidebar() {
             onClick={handleLogout}
             disabled={isLoggingOut}
             title="Logout"
-            className="flex h-10 w-full min-w-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-rose-300 transition hover:border-red-400/40 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:px-0"
+            aria-label="Logout"
+            className="relative z-20 flex h-10 w-full min-w-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-rose-300 transition hover:border-red-400/40 hover:bg-red-500/20 disabled:cursor-wait disabled:opacity-50 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:px-0"
           >
             <LogOut className="size-4 shrink-0" />
 

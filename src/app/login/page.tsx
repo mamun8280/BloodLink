@@ -74,15 +74,19 @@ export default function LoginPage() {
         dashboardURL = "/dashboard";
       } else {
         toast.error("Your account role is invalid. Please contact support.");
+
         await authClient.signOut();
         return;
       }
 
       toast.success("Login successful! Welcome to BloodLink.");
 
-      router.replace(dashboardURL);
+      // Step 5: Navigate using Next.js router
+      router.push(dashboardURL);
       router.refresh();
     } catch (error) {
+      console.error("Login error:", error);
+
       toast.error(
         error instanceof Error
           ? error.message
