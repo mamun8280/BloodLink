@@ -10,7 +10,9 @@ import {
   Heart,
   Minimize2,
   LoaderCircle,
+  Sparkles,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 type Message = {
   role: "user" | "assistant";
@@ -25,21 +27,21 @@ const suggestions = [
 ];
 
 export default function Chatbot() {
+  const { data: session } = authClient.useSession();
+
+  const userName = session?.user?.name?.trim();
+  const welcomeMessage = userName
+    ? `Hello, ${userName}! 👋 Welcome back to BloodLink. I'm your blood donation assistant. Ask me anything about blood donation. ❤️`
+    : "Hello! 👋 Welcome to BloodLink. I'm your blood donation assistant. Ask me anything about blood donation. ❤️";
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content:
-        "Hello! 👋 Welcome to BloodLink. I'm your blood donation assistant. Ask me anything about blood donation. ❤️",
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
 
-  // Automatically scroll to the latest message
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({
@@ -64,7 +66,7 @@ export default function Chatbot() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/chatbot",
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/chatbot`,
         {
           method: "POST",
           headers: {
@@ -79,9 +81,7 @@ export default function Chatbot() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || "Something went wrong."
-        );
+        throw new Error(data.message || "Something went wrong.");
       }
 
       setMessages((previous) => [
@@ -119,61 +119,92 @@ export default function Chatbot() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open BloodLink chatbot"
-          className="fixed bottom-6 right-6 z-100 flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-br from-red-500 to-red-700 text-white shadow-[0_8px_30px_rgba(220,38,38,0.4)] transition duration-300 hover:scale-110 hover:shadow-red-500/40"
+          className="group fixed bottom-6 right-6 z-100 flex h-16 w-16 items-center justify-center rounded-full border border-rose-300/30 bg-linear-to-br from-[#A71942] via-[#800F35] to-[#4B0B25] text-white shadow-[0_10px_40px_rgba(128,15,53,0.45)] transition-all duration-300 hover:scale-110 hover:shadow-[0_12px_45px_rgba(190,24,93,0.55)]"
         >
-          <MessageCircle size={28} />
-          <span className="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-white bg-green-400" />
+          <MessageCircle
+            size={28}
+            className="transition-transform duration-300 group-hover:rotate-12"
+          />
+
+          <span className="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-[#16080D] bg-emerald-400" />
+
+          <span className="absolute -bottom-1 -right-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#800F35] shadow">
+            AI
+          </span>
         </button>
       )}
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="fixed inset-0 z-100 flex flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-150 sm:max-h-[calc(100vh-48px)] sm:w-100 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-[0_20px_80px_rgba(15,23,42,0.25)]">
+        <div className="fixed inset-0 z-100 flex flex-col overflow-hidden border border-rose-200/10 bg-[#170911] text-white shadow-[0_20px_100px_rgba(0,0,0,0.5)] sm:inset-auto sm:bottom-6 sm:right-6 sm:h-150 sm:max-h-[calc(100vh-48px)] sm:w-100 sm:rounded-3xl">
 
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between bg-linear-to-r from-red-600 to-rose-600 px-5 py-4 text-white">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/15">
-                <Heart size={23} fill="white" />
+          <div className="relative shrink-0 overflow-hidden border-b border-white/10 bg-linear-to-br from-[#A71942] via-[#78102F] to-[#3B0B20] px-5 py-5">
+            <div className="absolute -right-10 -top-16 h-44 w-44 rounded-full bg-rose-400/10 blur-2xl" />
+            <div className="absolute -bottom-16 left-20 h-32 w-32 rounded-full bg-pink-400/10 blur-2xl" />
+
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-inner backdrop-blur-md">
+                  <Heart size={24} fill="white" />
+                </div>
+
+                <div>
+                  <h2 className="font-bold tracking-wide text-white">
+                    BloodLink Assistant
+                  </h2>
+
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-rose-100">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                    AI Blood Donation Helper
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <h2 className="font-bold">BloodLink Assistant</h2>
-                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-red-100">
-                  <span className="h-2 w-2 rounded-full bg-green-400" />
-                  AI Blood Donation Helper
-                </p>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Minimize chatbot"
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
+                >
+                  <Minimize2 size={19} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close chatbot"
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
+                >
+                  <X size={21} />
+                </button>
               </div>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Minimize chatbot"
-                className="rounded-lg p-2 transition hover:bg-white/15 sm:hidden"
-              >
-                <Minimize2 size={20} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close chatbot"
-                className="rounded-lg p-2 transition hover:bg-white/15"
-              >
-                <X size={21} />
-              </button>
             </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 space-y-5 overflow-y-auto bg-[#fffafa] p-4">
+          <div className="flex-1 space-y-5 overflow-y-auto bg-[radial-gradient(ellipse_at_top,#35101F_0%,#1B0B13_48%,#16080D_100%)] p-4">
             <div className="text-center">
-              <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-500">
-                Welcome to BloodLink ❤️
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/15 bg-rose-400/10 px-3 py-1.5 text-[11px] font-medium text-rose-200">
+                <Sparkles size={12} />
+                Welcome to BloodLink
+                <Heart size={11} fill="currentColor" />
               </span>
             </div>
+
+            {/* Personalized Welcome */}
+            {messages.length === 0 && (
+              <div className="flex justify-start">
+                <div className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-300/15 bg-rose-500/15 text-rose-300">
+                  <Bot size={19} />
+                </div>
+
+                <div className="max-w-[82%] rounded-2xl rounded-bl-sm border border-rose-200/10 bg-white/6 px-4 py-3 text-sm leading-6 text-rose-50/90 shadow-lg backdrop-blur-md">
+                  {welcomeMessage}
+                </div>
+              </div>
+            )}
 
             {messages.map((message, index) => (
               <div
@@ -185,16 +216,16 @@ export default function Chatbot() {
                 }`}
               >
                 {message.role === "assistant" && (
-                  <div className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
-                    <Bot size={18} />
+                  <div className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-300/15 bg-rose-500/15 text-rose-300">
+                    <Bot size={19} />
                   </div>
                 )}
 
                 <div
                   className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
                     message.role === "user"
-                      ? "rounded-br-sm bg-red-600 text-white"
-                      : "rounded-bl-sm border border-slate-100 bg-white text-slate-700 shadow-sm"
+                      ? "rounded-br-sm border border-rose-300/20 bg-linear-to-br from-[#A71942] to-[#70102F] text-white shadow-[0_5px_20px_rgba(167,25,66,0.2)]"
+                      : "rounded-bl-sm border border-rose-200/10 bg-white/6 text-rose-50/90 shadow-lg backdrop-blur-md"
                   }`}
                 >
                   {message.content}
@@ -202,27 +233,27 @@ export default function Chatbot() {
               </div>
             ))}
 
-            {/* Loading Indicator */}
+            {/* Loading */}
             {isLoading && (
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-red-100 text-red-600">
-                  <Bot size={18} />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-300/15 bg-rose-500/15 text-rose-300">
+                  <Bot size={19} />
                 </div>
 
-                <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-100 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">
+                <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-rose-200/10 bg-white/6 px-4 py-3 text-sm text-rose-200/60">
                   <LoaderCircle
                     size={16}
-                    className="animate-spin text-red-500"
+                    className="animate-spin text-rose-400"
                   />
                   Thinking...
                 </div>
               </div>
             )}
 
-            {/* Quick Questions */}
-            {messages.length === 1 && !isLoading && (
-              <div className="space-y-3 pl-10">
-                <p className="text-xs font-semibold text-slate-500">
+            {/* Suggestions */}
+            {messages.length === 0 && !isLoading && (
+              <div className="space-y-3 pl-11">
+                <p className="text-xs font-semibold uppercase tracking-wider text-rose-200/50">
                   Suggested Questions
                 </p>
 
@@ -231,7 +262,7 @@ export default function Chatbot() {
                     key={question}
                     type="button"
                     onClick={() => handleSuggestion(question)}
-                    className="block w-full rounded-xl border border-red-100 bg-white px-3 py-2.5 text-left text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                    className="block w-full rounded-xl border border-rose-300/15 bg-white/5 px-3 py-2.5 text-left text-xs font-medium text-rose-100/80 transition hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-white"
                   >
                     {question}
                   </button>
@@ -239,13 +270,12 @@ export default function Chatbot() {
               </div>
             )}
 
-            {/* Auto Scroll Target */}
             <div ref={messagesEndRef} />
           </div>
 
           {/* Medical Disclaimer */}
-          <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-2">
-            <p className="text-center text-[10px] leading-4 text-slate-500">
+          <div className="shrink-0 border-t border-rose-200/10 bg-[#1C0B13] px-4 py-3">
+            <p className="text-center text-[10px] leading-4 text-rose-100/45">
               General information only. For personal medical advice,
               please consult a healthcare professional.
             </p>
@@ -257,7 +287,7 @@ export default function Chatbot() {
               event.preventDefault();
               handleSend();
             }}
-            className="flex shrink-0 items-center gap-2 border-t border-slate-100 bg-white p-3"
+            className="flex shrink-0 items-center gap-2 border-t border-rose-200/10 bg-[#200C16] p-3"
           >
             <input
               type="text"
@@ -265,14 +295,14 @@ export default function Chatbot() {
               onChange={(event) => setInput(event.target.value)}
               placeholder="Ask about blood donation..."
               disabled={isLoading}
-              className="min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100 disabled:opacity-60"
+              className="min-w-0 flex-1 rounded-full border border-rose-200/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition placeholder:text-rose-100/30 focus:border-rose-400/50 focus:bg-white/8 focus:ring-2 focus:ring-rose-500/10 disabled:opacity-60"
             />
 
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
               aria-label="Send message"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#C02755] to-[#801037] text-white shadow-lg shadow-rose-950/30 transition hover:scale-105 hover:from-[#D83265] hover:to-[#A71942] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Send size={18} />
             </button>
